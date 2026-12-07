@@ -1,10 +1,11 @@
-# [Project name]
+# GEKRAFS Aceh Website & CMS
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Website publik dan portal pengelolaan konten GEKRAFS Aceh; seluruh antarmuka publik dan CMS menggunakan Bahasa Indonesia.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/gekrafs-aceh run dev` — run the public site and CMS
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -22,23 +23,33 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/gekrafs-aceh/` — public pages, invitation-only sign-in, and CMS
+- `artifacts/api-server/` — shared Express API and server-side Clerk checks
+- `lib/api-spec/openapi.yaml` — source of truth for public and CMS API contracts
+- `lib/db/src/schema/` — PostgreSQL schema
+- `artifacts/gekrafs-aceh/public/` — supplied GEKRAFS Aceh logo assets
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Public and CMS routes share one frontend, Express API, and PostgreSQL database.
+- Public content endpoints return published records only; all CMS endpoints require Clerk authentication and a server-side role check.
+- The initial Super Admin is identified through the `GEKRAFS_SUPER_ADMIN_EMAIL` environment variable; additional roles may be granted through Clerk public metadata.
+- Contact form submissions are stored privately and returned only to authenticated CMS users.
+- Example records are labeled as examples; do not present them as verified organizational information.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Visitors can browse the institutional profile, organization structure, programs, activities, news, partners, gallery, and collaboration form. Authorized CMS users can create, edit, publish/review, and archive content, and read collaboration inquiries.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Use Bahasa Indonesia for all public-facing text and CMS interface labels.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Account activation is invitation-only. A Clerk invitation link is required to finish activating the first admin account.
+- Do not add real leadership, positions, history, contact details, partners, or achievements without verified source material.
+- Regenerate API client and Zod types after any OpenAPI change.
 
 ## Pointers
 

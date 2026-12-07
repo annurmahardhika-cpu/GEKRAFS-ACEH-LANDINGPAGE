@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
+import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
+import { idID } from '@clerk/localizations';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Check, CircleAlert, Clock3,
   ExternalLink, FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
@@ -10,7 +11,7 @@ import {
 import {
   getGetAdminContentQueryKey, getGetAdminDashboardQueryKey, getGetPublicContentQueryKey,
   useCreateAdminContent, useDeleteAdminContent, useGetAdminContent, useGetAdminDashboard,
-  useGetPublicContent, useHealthCheck, useSubmitContact, useUpdateAdminContent,
+  useGetAdminContactSubmissions, useGetPublicContent, useHealthCheck, useSubmitContact, useUpdateAdminContent,
 } from '@workspace/api-client-react';
 import type { ContentInput, ContentItem, ContentStatus, ContentType } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
@@ -136,6 +137,13 @@ function Layout({ children }: { children: ReactNode }) {
 }
 
 function SectionIntro({ eyebrow, title, summary }: { eyebrow: string; title: string; summary: string }) {
+  useEffect(() => {
+    const pageTitle = `${title} | GEKRAFS Aceh`;
+    document.title = pageTitle;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', summary.slice(0, 160));
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', pageTitle);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', summary.slice(0, 160));
+  }, [summary, title]);
   return <div className="section-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{summary}</p></div>;
 }
 
@@ -166,6 +174,10 @@ function HealthPill() {
 }
 
 function HomePage() {
+  useEffect(() => {
+    document.title = 'GEKRAFS Aceh — Ekonomi Kreatif Aceh';
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Ruang bersama bagi talenta, komunitas, dan pelaku ekonomi kreatif Aceh untuk terhubung, bertumbuh, dan berkarya.');
+  }, []);
   const { data, isLoading, error, items } = usePublicItems();
   const activities = items.filter((item) => item.type === 'activity');
   const stories = items.filter((item) => item.type === 'article');
@@ -197,16 +209,16 @@ function AboutPage() {
   const { items, isLoading, error } = usePublicItems('page');
   const about = items.find((item) => item.slug === 'tentang');
   const paragraphs = about?.body?.split(/\n+/).filter(Boolean) ?? [];
-  return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="TENTANG GEKRAFS ACEH" title="Membangun ruang bagi gagasan untuk bertemu." summary="Profil kelembagaan ini adalah area contoh yang dapat disunting oleh pengelola. Silakan sesuaikan dengan informasi resmi yang telah disetujui."/><span className="sample-tag">CONTOH KONTEN — PERLU DISESUAIKAN</span></div></div>
+  return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="TENTANG GEKRAFS ACEH" title={about?.title || 'Tentang GEKRAFS Aceh'} summary={about?.excerpt || 'Profil resmi belum tersedia. Pengelola dapat menambahkan informasi yang telah diverifikasi melalui CMS.'}/>{!about && <span className="sample-tag">CONTOH KONTEN — PERLU DISESUAIKAN</span>}</div></div>
     <section className="section-pad"><div className="wrap about-grid"><div className="about-marker">ACEH<br/><span>EKONOMI<br/>KREATIF</span></div><div className="prose"><span className="eyebrow">PROFIL ORGANISASI</span><h2>Ekosistem kuat dimulai dari <em>ruang yang terbuka.</em></h2>{isLoading ? <PageState loading/> : error ? <PageState error={error}/> : paragraphs.length ? paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p>Profil resmi belum tersedia. Pengelola dapat menambahkan latar belakang, visi, misi, dan nilai organisasi melalui CMS setelah informasi diverifikasi.</p>}<div className="editable-callout"><FileText size={19}/><div><strong>{about ? 'Konten profil dari CMS' : 'Profil belum dilengkapi'}</strong><span>Perbarui informasi melalui pengelola CMS setelah masuk.</span></div><Link href="/admin" aria-label="Buka pengelolaan konten"><ArrowUpRight size={18}/></Link></div></div></div></section>
-    <section className="section-pad soft-section"><div className="wrap values-grid"><div><span className="eyebrow">NILAI KOLABORASI</span><h2>Berangkat dari potensi,<br/><em>bertumbuh bersama.</em></h2></div><div className="value-list"><div><b>01</b><section><h3>Terbuka</h3><p>Mendengar beragam perspektif dan membuka peluang partisipasi yang setara.</p></section></div><div><b>02</b><section><h3>Kolaboratif</h3><p>Membangun karya dan inisiatif melalui pertemuan lintas komunitas.</p></section></div><div><b>03</b><section><h3>Berakar lokal</h3><p>Menghargai kekayaan identitas, cerita, dan potensi dari seluruh Aceh.</p></section></div></div></div></section>
+    <section className="section-pad soft-section"><div className="wrap values-grid"><div><span className="eyebrow">CONTOH NILAI KOLABORASI</span><h2>Berangkat dari potensi,<br/><em>bertumbuh bersama.</em></h2><p className="demo-note">Nilai berikut merupakan contoh dan perlu disesuaikan dengan ketetapan resmi organisasi.</p></div><div className="value-list"><div><b>01</b><section><h3>Terbuka</h3><p>Mendengar beragam perspektif dan membuka peluang partisipasi yang setara.</p></section></div><div><b>02</b><section><h3>Kolaboratif</h3><p>Membangun karya dan inisiatif melalui pertemuan lintas komunitas.</p></section></div><div><b>03</b><section><h3>Berakar lokal</h3><p>Menghargai kekayaan identitas, cerita, dan potensi dari seluruh Aceh.</p></section></div></div></div></section>
   </Layout>;
 }
 
 function StructurePage() {
   const { items, isLoading, error } = usePublicItems('person');
   return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="STRUKTUR ORGANISASI" title="Saling melengkapi, bergerak sebagai satu." summary="Halaman ini menampilkan data susunan organisasi yang telah disetujui dan diterbitkan melalui CMS."/></div></div>
-    <section className="section-pad"><div className="wrap"><PageState loading={isLoading} error={error}>{items.length ? <div className="person-grid">{items.map((person) => <article className="org-card" key={person.id}>{person.imageUrl ? <img className="org-photo" src={person.imageUrl} alt={`Foto ${person.title}`}/> : <div className="org-avatar" aria-hidden="true">{person.title.slice(0, 1).toUpperCase()}</div>}<span className="org-level">{person.category || 'Posisi belum dicantumkan'}</span><h3>{person.title}</h3><p>{person.body || 'Biografi belum tersedia.'}</p></article>)}</div> : <div className="structure-empty"><CircleAlert size={22}/><h2>Susunan pengurus belum tersedia</h2><p>Nama, jabatan, dan urutan pengurus akan ditampilkan setelah data resmi dimasukkan dan diterbitkan.</p></div>}</PageState><div className="wrap structure-caption"><CircleAlert size={17}/> Susunan organisasi hanya ditampilkan dari data yang telah diterbitkan melalui CMS.</div></section>
+    <section className="section-pad"><div className="wrap"><PageState loading={isLoading} error={error}>{items.length ? <div className="person-grid">{items.map((person) => <article className="org-card" key={person.id}>{person.imageUrl ? <img className="org-photo" src={person.imageUrl} alt={`Foto ${person.title}`}/> : <div className="org-avatar" aria-hidden="true">{person.title.slice(0, 1).toUpperCase()}</div>}<span className="org-level">{person.category || 'Posisi belum dicantumkan'}</span><h3>{person.title}</h3><p>{person.body || 'Biografi belum tersedia.'}</p></article>)}</div> : <div className="structure-empty"><CircleAlert size={22}/><h2>Susunan pengurus belum tersedia</h2><p>Nama, jabatan, dan urutan pengurus akan ditampilkan setelah data resmi dimasukkan dan diterbitkan.</p></div>}</PageState><div className="structure-caption"><CircleAlert size={17}/> Susunan organisasi hanya ditampilkan dari data yang telah diterbitkan melalui CMS.</div></div></section>
   </Layout>;
 }
 
@@ -222,6 +234,15 @@ function DetailPage({ type }: { type: ContentType }) {
   const slug = location.split('/').filter(Boolean).at(-1);
   const { data, isLoading, error, items } = usePublicItems(type);
   const item = items.find((entry) => entry.slug === slug);
+  useEffect(() => {
+    const title = item ? `${item.title} | GEKRAFS Aceh` : `${typeLabel(type)} | GEKRAFS Aceh`;
+    document.title = title;
+    if (item?.excerpt) {
+      document.querySelector('meta[name="description"]')?.setAttribute('content', item.excerpt.slice(0, 160));
+      document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
+      document.querySelector('meta[property="og:description"]')?.setAttribute('content', item.excerpt.slice(0, 160));
+    }
+  }, [item, type]);
   return <Layout><section className="section-pad detail-section"><div className="wrap detail-wrap"><Link href={contentPath(type)} className="back-link">← Kembali ke {typeLabel(type).toLowerCase()}</Link><PageState loading={isLoading} error={error} empty={Boolean(data?.length && !item)}>{item && <article><span className="eyebrow">{item.category || typeLabel(type)}</span><h1>{item.title}</h1><p className="detail-excerpt">{item.excerpt}</p><div className="detail-meta"><Clock3 size={15}/> {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('id-ID', { dateStyle: 'long' }) : 'Informasi komunitas'}</div>{item.imageUrl && <img className="detail-image" src={item.imageUrl} alt=""/>}<div className="prose detail-body">{(item.body || item.excerpt || '').split('\n').filter(Boolean).map((part, i) => <p key={i}>{part}</p>)}</div>{item.id < 0 && <p className="demo-note">Konten contoh — bukan informasi resmi.</p>}</article>}</PageState></div></section></Layout>;
 }
 
@@ -320,6 +341,7 @@ function AdminPage() {
       {actionError && !unauthorized && <div className="notice notice-error" role="alert"><CircleAlert size={18}/>{actionError}</div>}
       {actionMessage && <div className="notice notice-success" role="status"><Check size={18}/>{actionMessage}</div>}
       <PageState loading={dashboard.isLoading} error={dashboard.error}><div className="stats-grid"><Stat label="Berita terbit" value={stats?.articles ?? 0} icon={<FileText/>}/><Stat label="Aktivitas" value={stats?.activities ?? 0} icon={<Sparkles/>}/><Stat label="Program" value={stats?.programs ?? 0} icon={<Layers3/>}/><Stat label="Konsep" value={stats?.drafts ?? 0} icon={<Image/>}/></div><div className="admin-recent"><div><span className="eyebrow">TERBARU</span><h2>Aktivitas konten terkini</h2></div>{stats?.recent?.length ? <div className="recent-list">{stats.recent.slice(0, 5).map((item) => <div key={item.id}><span className="recent-icon"><FileText size={17}/></span><div><strong>{item.title}</strong><small>{typeLabel(item.type)} · {statusLabel(item.status)}</small></div><button type="button" onClick={() => setEditing(item)} aria-label={`Sunting ${item.title}`} data-testid={`button-edit-recent-${item.id}`}>Sunting <ArrowUpRight size={15}/></button></div>)}</div> : <div className="notice">Belum ada aktivitas konten.</div>}</div></PageState>
+      <ContactInbox/>
       <section className="admin-content"><div className="admin-section-title"><div><span className="eyebrow">PERPUSTAKAAN CMS</span><h2>Semua konten</h2></div><button type="button" className="refresh-button" onClick={() => { content.refetch(); dashboard.refetch(); }} data-testid="button-refresh-content">Muat ulang</button></div><div className="content-filters"><label className="search-field"><span className="sr-only">Cari konten</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul konten..." data-testid="input-search-content"/></label><label><span className="sr-only">Saring status</span><select value={filter} onChange={(event) => setFilter(event.target.value as ContentStatus | '')} data-testid="select-content-status"><option value="">Semua status</option><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option><option value="published">Terbit</option><option value="archived">Diarsipkan</option></select></label></div>
         {content.error && <PageState error={content.error}/>}
         {content.isLoading && <PageState loading/>}
@@ -332,6 +354,14 @@ function AdminPage() {
 
 function Stat({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
   return <div className="stat-card"><span>{icon}</span><p>{label}</p><strong>{value}</strong></div>;
+}
+
+function ContactInbox() {
+  const inquiries = useGetAdminContactSubmissions();
+  return <section className="admin-content inbox-section">
+    <div className="admin-section-title"><div><span className="eyebrow">KOLABORASI</span><h2>Pesan masuk</h2></div></div>
+    {inquiries.isLoading ? <PageState loading/> : inquiries.error ? <PageState error={inquiries.error}/> : inquiries.data?.length ? <div className="inbox-list">{inquiries.data.map((message) => <article className="inbox-message" key={message.id}><div className="inbox-heading"><div><strong>{message.name}</strong><a href={`mailto:${message.email}`}>{message.email}</a></div><time>{new Date(message.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</time></div>{message.organization && <span className="inbox-organization">{message.organization}</span>}<p>{message.message}</p></article>)}</div> : <div className="notice">Belum ada pesan kolaborasi yang masuk.</div>}
+  </section>;
 }
 
 function ContentDialog({ item, busy, onClose, onSubmit }: { item: ContentItem | null; busy: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
@@ -363,6 +393,14 @@ function SignInPage() {
   return <div className="sign-in-page"><div className="signin-brand"><Link href="/" className="brand"><img src={`${basePath}/gekrafs-aceh.png`} alt="Logo GEKRAFS Aceh"/><span><strong>GEKRAFS</strong><small>ACEH</small></span></Link><p>Ruang pengelola konten<br/>GEKRAFS Aceh</p></div><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl="" forceRedirectUrl={`${basePath}/admin`} /></div>;
 }
 
+function SignUpPage() {
+  const invitationTicket = new URLSearchParams(window.location.search).has('__clerk_ticket');
+  if (!invitationTicket) {
+    return <div className="auth-loading"><div className="sign-in-notice"><strong>Akun hanya dapat diaktifkan melalui undangan resmi.</strong><Link href="/sign-in">Kembali ke halaman masuk</Link></div></div>;
+  }
+  return <div className="sign-in-page"><div className="signin-brand"><Link href="/" className="brand"><img src={`${basePath}/gekrafs-aceh.png`} alt="Logo GEKRAFS Aceh"/><span><strong>GEKRAFS</strong><small>ACEH</small></span></Link><p>Aktivasi akun pengelola<br/>GEKRAFS Aceh</p></div><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>;
+}
+
 function RouteTree() {
   return <ErrorBoundary resetKey={window.location.pathname}><Switch>
     <Route path="/" component={HomePage}/>
@@ -381,13 +419,14 @@ function RouteTree() {
     <Route path="/kontak" component={ContactPage}/>
     <Route path="/admin" component={() => <AdminGate><AdminPage/></AdminGate>}/>
     <Route path="/sign-in/*?" component={SignInPage}/>
+    <Route path="/sign-up/*?" component={SignUpPage}/>
     <Route component={NotFound}/>
   </Switch></ErrorBoundary>;
 }
 
 function ClerkRouter() {
   const [, setLocation] = useLocation();
-  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} localization={{ signIn: { start: { title: 'Selamat datang kembali', subtitle: 'Masuk untuk mengelola konten GEKRAFS Aceh' } } }} routerPush={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to)} routerReplace={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to, { replace: true })}>
+  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} localization={idID} routerPush={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to)} routerReplace={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to, { replace: true })}>
     <QueryClientProvider client={queryClient}><TooltipProvider><RouteTree/><Toaster/></TooltipProvider></QueryClientProvider>
   </ClerkProvider>;
 }

@@ -140,6 +140,20 @@ export const CreateAdminContentResponse = zod.object({
 
 
 /**
+ * @summary Daftar pesan kolaborasi yang masuk
+ */
+export const GetAdminContactSubmissionsResponseItem = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.email(),
+  "organization": zod.string().nullish(),
+  "message": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const GetAdminContactSubmissionsResponse = zod.array(GetAdminContactSubmissionsResponseItem)
+
+
+/**
  * @summary Memperbarui konten CMS
  */
 

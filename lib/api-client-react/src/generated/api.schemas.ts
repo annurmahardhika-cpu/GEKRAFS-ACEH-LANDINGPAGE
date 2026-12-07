@@ -146,6 +146,16 @@ export interface ContactResult {
   ok: boolean;
 }
 
+export interface ContactSubmission {
+  id: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  organization?: string | null;
+  message: string;
+  createdAt: string;
+}
+
 export type GetPublicContentParams = {
 type?: ContentType;
 };

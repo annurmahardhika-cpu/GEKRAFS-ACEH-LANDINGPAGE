@@ -7,6 +7,7 @@ import {
   GetAdminContentQueryParams,
   GetAdminContentResponse,
   GetAdminDashboardResponse,
+  GetAdminContactSubmissionsResponse,
   GetPublicContentQueryParams,
   GetPublicContentResponse,
   SubmitContactBody,
@@ -83,6 +84,19 @@ router.get("/admin/dashboard", requireAdmin, async (_req, res, next) => {
         recent,
       }),
     );
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/admin/contact-submissions", requireAdmin, async (_req, res, next) => {
+  try {
+    const rows = await db
+      .select()
+      .from(contactSubmissionsTable)
+      .orderBy(desc(contactSubmissionsTable.createdAt))
+      .limit(25);
+    res.json(GetAdminContactSubmissionsResponse.parse(rows));
   } catch (error) {
     next(error);
   }

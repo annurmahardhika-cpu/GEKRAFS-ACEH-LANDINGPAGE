@@ -8,6 +8,7 @@
 
 export * from './contactInput';
 export * from './contactResult';
+export * from './contactSubmission';
 export * from './contentInput';
 export * from './contentItem';
 export * from './contentStatus';

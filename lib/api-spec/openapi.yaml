@@ -118,6 +118,22 @@ paths:
           description: Data tidak valid
         "401":
           description: Sesi admin diperlukan
+  /admin/contact-submissions:
+    get:
+      operationId: getAdminContactSubmissions
+      tags: [admin]
+      summary: Daftar pesan kolaborasi yang masuk
+      responses:
+        "200":
+          description: Pesan yang hanya dapat dibaca admin
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactSubmission"
+        "401":
+          description: Sesi admin diperlukan
   /admin/content/{id}:
     patch:
       operationId: updateAdminContent
@@ -263,4 +279,14 @@ components:
       required: [ok]
       properties:
         ok: { type: boolean }
+    ContactSubmission:
+      type: object
+      required: [id, name, email, message, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        organization: { type: ["string", "null"] }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
 

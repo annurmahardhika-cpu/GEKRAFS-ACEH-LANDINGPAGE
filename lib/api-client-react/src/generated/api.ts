@@ -27,6 +27,7 @@ import type {
 import type {
   ContactInput,
   ContactResult,
+  ContactSubmission,
   ContentInput,
   ContentItem,
   ContentUpdate,
@@ -569,6 +570,107 @@ export const useCreateAdminContent = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateAdminContentMutationOptions(options), queryClient);
     }
+
+export const getGetAdminContactSubmissionsUrl = () => {
+
+
+
+
+  return `/api/admin/contact-submissions`
+}
+
+/**
+ * @summary Daftar pesan kolaborasi yang masuk
+ */
+export const getAdminContactSubmissions = async ( options?: Parameters<typeof customFetch>[1]): Promise<ContactSubmission[]> => {
+
+  return customFetch<ContactSubmission[]>(getGetAdminContactSubmissionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminContactSubmissionsQueryKey = () => {
+    return [
+    `/api/admin/contact-submissions`
+    ] as const;
+    }
+
+
+export const getGetAdminContactSubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminContactSubmissionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminContactSubmissions>>> = ({ signal }) => getAdminContactSubmissions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminContactSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminContactSubmissions>>>
+export type GetAdminContactSubmissionsQueryError = ErrorType<void>
+
+
+export function useGetAdminContactSubmissions<TData = Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminContactSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminContactSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminContactSubmissions<TData = Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminContactSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminContactSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminContactSubmissions<TData = Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar pesan kolaborasi yang masuk
+ */
+
+export function useGetAdminContactSubmissions<TData = Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminContactSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminContactSubmissionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateAdminContentUrl = (id: number,) => {
 
