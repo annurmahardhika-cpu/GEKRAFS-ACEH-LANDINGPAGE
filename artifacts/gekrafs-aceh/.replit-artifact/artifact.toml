@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "GEKRAFS Aceh"
+description = "Website resmi Gerakan Ekonomi Kreatif Nasional Aceh dalam Bahasa Indonesia, dengan ruang publik untuk profil dan aktivitas organisasi serta fondasi pengelolaan konten yang dapat dikembangkan."
+version = "1.0.0"
+id = "artifacts/gekrafs-aceh"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23133
+
+[services.development]
+run = "pnpm --filter @workspace/gekrafs-aceh run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gekrafs-aceh", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/gekrafs-aceh/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23133"
+BASE_PATH = "/"

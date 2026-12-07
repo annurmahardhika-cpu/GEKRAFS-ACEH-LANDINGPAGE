@@ -1,0 +1,709 @@
+PROJECT MASTER PROMPT
+
+GEKRAFS ACEH — OFFICIAL WEBSITE & CMS PLATFORM
+
+1. PROJECT OVERVIEW
+
+Build a modern, responsive, production-ready official website and content management system (CMS) for GEKRAFS Aceh (Gerakan Ekonomi Kreatif Nasional Aceh).
+
+GEKRAFS is an organization focused on strengthening Indonesia’s creative economy ecosystem through collaboration, talent development, industry development, advocacy, and creative community empowerment.
+
+The Aceh chapter website must establish a credible digital institutional presence that communicates the organization’s identity, leadership, organizational structure, programs, activities, achievements, partnerships, and news.
+
+This is not merely a static company-profile website. It must be a dynamic, CMS-powered institutional platform where authorized administrators can independently manage all website content without modifying source code.
+
+The primary language is Bahasa Indonesia.
+
+All content, UI labels, navigation, dashboard interfaces, and public-facing text should use professional Bahasa Indonesia, while the underlying code and technical documentation may use English.
+
+2. CORE ARCHITECTURE
+
+Build two separate frontend experiences:
+
+A. PUBLIC WEBSITE
+
+Domain: www.gekrafsaceh.id
+
+Purpose:
+Provide public information about GEKRAFS Aceh and showcase its organizational activities, leadership, programs, achievements, news, and creative economy initiatives.
+
+B. CMS / ADMIN PORTAL
+
+Domain: admin.gekrafsaceh.id
+
+Purpose:
+Provide a secure administration platform for managing the public website’s content, media, organizational information, users, and settings.
+
+IMPORTANT ARCHITECTURAL REQUIREMENT:
+
+The public website and admin portal must be separated at the domain/frontend level while sharing the same backend services and database.
+
+Use a modular architecture that allows both applications to communicate with a centralized backend through secure APIs.
+
+Do not build two unrelated applications with duplicated databases.
+
+The public website must never expose administrative functions or private data.
+
+The admin portal must require authentication.
+
+The architecture should support independent deployment and domain configuration for both applications.
+
+During development, use the available Replit development URLs. Prepare the application for eventual custom-domain deployment.
+
+3. RECOMMENDED TECHNOLOGY STACK
+
+Use the following technologies unless there is a strong technical reason to choose an alternative:
+
+Frontend:
+
+* React
+* TypeScript
+* Next.js
+* Tailwind CSS
+* shadcn/ui or an equivalent reusable component system
+* Lucide icons
+
+Backend:
+
+* Next.js API routes or a dedicated backend service
+* PostgreSQL database
+* Supabase for database, authentication, and media storage where appropriate
+
+Infrastructure:
+
+* Replit for development and deployment
+* Supabase for managed backend infrastructure if selected
+* Secure environment variable management
+* Database migrations and seed scripts
+
+Architecture should be modular, maintainable, and scalable.
+
+Avoid unnecessary microservices or excessive architectural complexity.
+
+4. PUBLIC WEBSITE STRUCTURE
+
+Build the following pages and modules.
+
+4.1 HOMEPAGE
+
+The homepage should serve as the main institutional landing page.
+
+Sections:
+
+1. Hero Section
+    * GEKRAFS Aceh identity and introduction.
+    * Strong headline representing the creative economy movement in Aceh.
+    * Supporting description.
+    * Primary CTA: Mengenal GEKRAFS Aceh.
+    * Secondary CTA: Lihat Program Kami.
+    * Large editorial image or visual composition.
+2. About Preview
+    * Short organizational introduction.
+    * Vision and mission preview.
+    * Link to the About page.
+3. Organizational Leadership Preview
+    * Display selected leadership members.
+    * Name, position, and profile photograph.
+    * Link to full organizational structure.
+4. Programs and Initiatives
+    * Featured programs.
+    * Program images, descriptions, and categories.
+    * Link to program details.
+5. Latest Activities
+    * Recent organizational activities.
+    * Activity thumbnails.
+    * Dates, titles, and short descriptions.
+6. Latest News
+    * Featured news articles.
+    * Publication dates.
+    * Categories.
+    * Featured images.
+7. Partnerships and Collaborations
+    * Partner organization logos.
+    * Partnership highlights.
+8. Gallery Preview
+    * Selected activity photographs.
+9. Call to Action
+    * Invitation to collaborate with GEKRAFS Aceh.
+    * Contact information.
+10. Footer
+
+* Organizational identity.
+* Navigation links.
+* Contact information.
+* Social media links.
+* Copyright information.
+
+All homepage sections containing organizational content must be manageable through the CMS.
+
+4.2 ABOUT GEKRAFS ACEH
+
+Create an institutional profile page containing:
+
+* Organization introduction.
+* Background and history.
+* Vision.
+* Mission.
+* Organizational objectives.
+* Organizational values.
+* GEKRAFS Aceh’s role in developing the creative economy in Aceh.
+
+Content must be editable through the CMS.
+
+4.3 ORGANIZATIONAL STRUCTURE
+
+Create a dedicated organizational structure page.
+
+Requirements:
+
+* Display the organizational hierarchy clearly.
+* Support organizational leadership periods.
+* Display chairman, vice chairmen, secretary, treasurer, department heads, division heads, and other organizational positions.
+* Each member must have a photograph, full name, organizational position, division, and optional biography.
+* Support ordering and hierarchy.
+* Support members without photographs using elegant default profile placeholders.
+* Support adding, editing, archiving, and reordering members.
+* Support multiple organizational periods.
+
+The organizational structure must be dynamic.
+
+Administrators must never need to modify code to update organizational members.
+
+Do not hardcode names, positions, or organizational structures.
+
+4.4 PROGRAMS AND INITIATIVES
+
+Create a program management and public display module.
+
+Each program should support:
+
+* Program title.
+* Featured image.
+* Description.
+* Objectives.
+* Program category.
+* Implementation period.
+* Program status.
+* Related activities.
+* Related partners.
+* Outcomes or achievements.
+* Publication status.
+
+Program categories should be manageable through the CMS.
+
+4.5 ACTIVITIES AND EVENTS
+
+Create an activity archive.
+
+Each activity must support:
+
+* Activity title.
+* Slug.
+* Featured image.
+* Activity date.
+* Location.
+* Description.
+* Activity category.
+* Photo documentation.
+* Video links.
+* Related programs.
+* Related partners.
+* Publication status.
+
+Provide:
+
+* Activity listing page.
+* Activity detail page.
+* Search and category filtering.
+* Chronological activity archive.
+
+4.6 NEWS AND ARTICLES
+
+Create an editorial news system.
+
+Each article must support:
+
+* Article title.
+* URL slug.
+* Short excerpt.
+* Rich-text article content.
+* Featured image.
+* Image gallery.
+* Author.
+* Publication date.
+* Category.
+* Tags.
+* SEO title.
+* SEO description.
+* Social sharing metadata.
+* Draft, review, scheduled, published, and archived states where appropriate.
+
+Public features:
+
+* Latest news.
+* Featured articles.
+* News categories.
+* Article detail pages.
+* Related articles.
+* Search.
+* Pagination.
+* Social sharing.
+
+The article editor must provide a convenient rich-text editing experience.
+
+4.7 GALLERY
+
+Create a media gallery for organizational documentation.
+
+Support:
+
+* Photo albums.
+* Video embeds.
+* Album titles.
+* Descriptions.
+* Activity associations.
+* Upload dates.
+* Multiple image uploads.
+* Cover image selection.
+
+Allow visitors to browse albums and view images in a lightbox.
+
+4.8 PARTNERS AND COLLABORATIONS
+
+Create a partnership section.
+
+Each partner record should support:
+
+* Organization name.
+* Logo.
+* Description.
+* Website URL.
+* Partnership category.
+* Publication status.
+
+4.9 CONTACT
+
+Create a contact page containing:
+
+* Official email.
+* Office address.
+* Telephone or WhatsApp.
+* Social media accounts.
+* Google Maps embed or location link.
+* Collaboration inquiry form.
+
+Contact information must be editable through the CMS.
+
+5. CMS / ADMIN PORTAL
+
+Build a dedicated admin experience at admin.gekrafsaceh.id.
+
+The dashboard must be clean, professional, intuitive, and designed for non-technical administrators.
+
+5.1 AUTHENTICATION
+
+Implement:
+
+* Secure login.
+* Logout.
+* Password reset.
+* Protected admin routes.
+* Session management.
+* Role-based access control.
+
+No public registration for administrative accounts.
+
+Administrators must be created or invited by authorized users.
+
+5.2 DASHBOARD
+
+Create a dashboard containing:
+
+* Total published articles.
+* Total activities.
+* Total programs.
+* Total gallery albums.
+* Total organizational members.
+* Draft content count.
+* Recently published articles.
+* Recently updated content.
+* Quick actions for creating articles, activities, and programs.
+
+Use real database data, not hardcoded statistics.
+
+5.3 CONTENT MANAGEMENT
+
+Provide dedicated management interfaces for:
+
+1. News and articles.
+2. Activities and events.
+3. Programs and initiatives.
+4. Organizational structure.
+5. Gallery and media.
+6. Partners and collaborations.
+7. Static website pages.
+8. Website settings.
+
+Each management module must support:
+
+* Create.
+* Read.
+* Update.
+* Delete.
+* Search.
+* Filtering.
+* Pagination.
+* Status management.
+
+Provide confirmation dialogs for destructive actions.
+
+5.4 MEDIA LIBRARY
+
+Build a centralized media management system.
+
+Requirements:
+
+* Image uploads.
+* Multiple image uploads.
+* Image preview.
+* Image replacement.
+* Image deletion.
+* Alt text.
+* Image captions.
+* Media search.
+* File type validation.
+* File size validation.
+* Image optimization and compression.
+* Organized media storage.
+
+Use managed object storage such as Supabase Storage.
+
+Do not store uploaded image files directly as database binary data.
+
+5.5 ORGANIZATIONAL MANAGEMENT
+
+Provide a dedicated interface for managing:
+
+* Organizational periods.
+* Leadership members.
+* Organizational positions.
+* Departments.
+* Divisions.
+* Organizational hierarchy.
+* Profile photographs.
+* Member biographies.
+
+Allow administrators to reorder the hierarchy using drag-and-drop where practical.
+
+Support archiving previous organizational periods without deleting historical records.
+
+5.6 USER AND ROLE MANAGEMENT
+
+Implement these initial roles:
+
+SUPER ADMIN:
+
+* Full system access.
+* Manage users and roles.
+* Manage all website content.
+* Manage website settings.
+
+EDITOR:
+
+* Create and edit content.
+* Manage articles, activities, programs, and galleries.
+* Save drafts.
+* Cannot manage administrator accounts or system security settings.
+
+PUBLISHER:
+
+* Review submitted content.
+* Approve and publish content.
+* Unpublish content.
+* Manage publication statuses.
+
+Enforce permissions on the backend, not only by hiding frontend buttons.
+
+5.7 CONTENT WORKFLOW
+
+Implement a content publishing workflow:
+
+Draft → Review → Published
+
+Allow authorized publishers to approve or reject content.
+
+Record who created, edited, reviewed, and published content.
+
+Provide publication timestamps and update timestamps.
+
+Prevent unauthorized users from publishing content.
+
+6. DATABASE DESIGN
+
+Design a normalized relational database.
+
+At minimum, consider these entities:
+
+* users
+* user_roles
+* organizational_periods
+* organizational_positions
+* departments
+* organizational_members
+* programs
+* activities
+* articles
+* article_categories
+* article_tags
+* article_tag_relations
+* gallery_albums
+* gallery_media
+* media_assets
+* partners
+* pages
+* contact_submissions
+* website_settings
+* audit_logs
+
+Add appropriate:
+
+* Primary keys.
+* Foreign keys.
+* Indexes.
+* Unique constraints.
+* Created and updated timestamps.
+* Publication status fields.
+* Soft deletion or archival where appropriate.
+
+Use database migrations and maintain referential integrity.
+
+For Supabase:
+
+* Implement Row Level Security.
+* Ensure public visitors can only access published content.
+* Ensure administrative access is authenticated and role-authorized.
+* Never expose service-role keys to frontend code.
+
+7. SECURITY REQUIREMENTS
+
+Security is a core requirement.
+
+Implement:
+
+* Authentication and authorization.
+* Role-based access control.
+* Server-side permission checks.
+* Database access restrictions.
+* Input validation and sanitization.
+* Secure file upload validation.
+* Protection against common injection and XSS vulnerabilities.
+* Rate limiting for login and public forms.
+* Secure session handling.
+* Environment variables for credentials.
+* Audit logs for administrative actions.
+
+Public API endpoints must return only information intended for public viewing.
+
+Do not expose private user records, drafts, administrative metadata, or credentials.
+
+8. SEO AND PERFORMANCE
+
+Implement:
+
+* SEO-friendly URLs.
+* Dynamic metadata.
+* Open Graph metadata.
+* XML sitemap.
+* Robots.txt.
+* Canonical URLs.
+* Optimized images.
+* Lazy loading.
+* Responsive layouts.
+* Accessible navigation.
+* Semantic HTML.
+* Good Core Web Vitals practices.
+
+Use Bahasa Indonesia for default metadata.
+
+9. UI/UX DESIGN DIRECTION
+
+The visual identity should communicate:
+
+* Institutional credibility.
+* Modern creative economy.
+* Regional identity of Aceh.
+* Collaboration.
+* Innovation.
+* Youth and creative communities.
+
+Design style:
+
+Modern institutional editorial website.
+
+Color direction:
+
+* Deep navy or dark blue as the primary color.
+* White and light neutral backgrounds.
+* Warm orange or gold as accent colors.
+
+Typography:
+
+* Inter or Plus Jakarta Sans.
+* Clear typographic hierarchy.
+* Strong editorial headlines.
+
+Design principles:
+
+* Clean layouts.
+* Generous whitespace.
+* High-quality photography.
+* Strong visual storytelling.
+* Consistent spacing.
+* Subtle animations.
+* Elegant hover interactions.
+* Mobile-first responsive design.
+
+Avoid:
+
+* Generic corporate website templates.
+* Excessive gradients.
+* Excessive animation.
+* Overcrowded layouts.
+* Outdated government-portal aesthetics.
+* Excessive decorative elements.
+
+The admin dashboard should have a different visual priority: clarity, usability, productivity, and efficient content management.
+
+10. IMPORTANT CONTENT RULES
+
+Do not invent GEKRAFS Aceh’s actual leadership, official organizational positions, achievements, contact details, partnerships, or historical facts.
+
+Use editable placeholder content where verified information has not been provided.
+
+Clearly identify demonstration content as sample content.
+
+Use the official GEKRAFS national website and reliable published sources for organizational context, but do not assume national leadership information automatically represents GEKRAFS Aceh.
+
+All official information must be replaceable through the CMS.
+
+11. FUTURE SCALABILITY
+
+Keep the architecture extensible for future capabilities, including:
+
+* Member management.
+* Creative economy member directories.
+* Creative industry subsector directories.
+* Membership registration.
+* Event registration.
+* Public event calendars.
+* Collaboration and partnership applications.
+* Newsletter subscriptions.
+* Organizational reporting.
+* Impact and achievement dashboards.
+* Multi-level organizational management (DPW and DPC).
+
+These are future possibilities, not requirements for the initial MVP.
+
+Do not build these features prematurely.
+
+Design the data architecture so they can be added without rebuilding the entire platform.
+
+12. DEVELOPMENT APPROACH
+
+Work incrementally.
+
+Do not attempt to generate the entire application in one unstructured implementation.
+
+First, analyze the requirements and propose:
+
+1. System architecture.
+2. Application and domain structure.
+3. Technology stack.
+4. Database schema.
+5. Authentication and authorization strategy.
+6. API structure.
+7. Public website sitemap.
+8. CMS navigation structure.
+9. Implementation milestones.
+
+Then proceed with implementation in the following phases:
+
+PHASE 1 — FOUNDATION
+
+* Project initialization.
+* Frontend architecture.
+* Database connection.
+* Authentication.
+* Domain separation strategy.
+* Initial database schema.
+
+PHASE 2 — PUBLIC WEBSITE
+
+* Homepage.
+* About page.
+* Organizational structure.
+* Programs.
+* Activities.
+* News.
+* Gallery.
+* Contact.
+
+PHASE 3 — CMS
+
+* Admin authentication.
+* Dashboard.
+* Content management.
+* Organizational management.
+* Media library.
+* User management.
+* Publishing workflow.
+
+PHASE 4 — INTEGRATION
+
+* Connect CMS to public website.
+* Verify dynamic content rendering.
+* Implement publication workflows.
+* Verify media uploads.
+* Implement SEO.
+
+PHASE 5 — TESTING AND DEPLOYMENT
+
+* Responsive testing.
+* Authentication testing.
+* Authorization testing.
+* Database testing.
+* CMS CRUD testing.
+* Security checks.
+* Performance optimization.
+* Custom-domain preparation.
+* Deployment documentation.
+
+13. DEVELOPMENT RULES
+
+Follow these rules throughout development:
+
+1. Build working functionality, not just visual mockups.
+2. Do not use hardcoded content where database-driven content is required.
+3. Reuse components and follow consistent coding conventions.
+4. Keep frontend, backend, and database responsibilities clearly separated.
+5. Never expose secret keys.
+6. Do not skip authentication or authorization.
+7. Implement loading, empty, success, and error states.
+8. Make every dashboard button and action functional.
+9. Validate forms on both frontend and backend.
+10. Ensure all CMS changes are reflected on the public website.
+11. Preserve historical organizational records.
+12. Document environment variables and deployment requirements.
+13. Do not introduce unnecessary features outside the agreed MVP.
+
+14. INITIAL TASK
+
+Before writing application code, review this entire specification.
+
+Present the proposed architecture, database schema, application structure, and development roadmap.
+
+Identify any technical constraints or decisions that need clarification.
+
+Do not start by generating a static homepage.
+
+The goal is to build a complete, maintainable, secure, CMS-powered digital institutional platform for GEKRAFS Aceh.
