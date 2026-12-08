@@ -6,6 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminAlbum';
+export * from './adminAlbumInput';
+export * from './adminAlbumListResponse';
+export * from './adminAlbumPhoto';
+export * from './adminAlbumPhotosInput';
+export * from './adminAlbumUpdate';
 export * from './adminAuditEvent';
 export * from './adminAuditEventAfterState';
 export * from './adminAuditEventBeforeState';
@@ -13,6 +19,13 @@ export * from './adminAuditEventDetails';
 export * from './adminAuditEventOutcome';
 export * from './adminInvitation';
 export * from './adminInvitationInput';
+export * from './adminMediaFileReplacementInput';
+export * from './adminMediaFileReplacementInputContentType';
+export * from './adminMediaInput';
+export * from './adminMediaInputContentType';
+export * from './adminMediaItem';
+export * from './adminMediaListResponse';
+export * from './adminMediaUpdate';
 export * from './adminRole';
 export * from './adminUser';
 export * from './adminUsersResponse';
@@ -26,7 +39,14 @@ export * from './contentStatus';
 export * from './contentType';
 export * from './contentUpdate';
 export * from './dashboardSummary';
+export * from './errorEnvelope';
 export * from './getAdminAuditEventsParams';
 export * from './getAdminContentParams';
+export * from './getAdminMediaParams';
 export * from './getPublicContentParams';
 export * from './healthStatus';
+export * from './publicAlbumResponse';
+export * from './publicGalleryPhoto';
+export * from './uploadUrlRequest';
+export * from './uploadUrlRequestContentType';
+export * from './uploadUrlResponse';

@@ -16,6 +16,8 @@ tags:
     description: Operasi CMS yang memerlukan autentikasi admin
   - name: contact
     description: Formulir kolaborasi publik
+  - name: media
+    description: Pustaka media dan galeri kegiatan
 paths:
   /healthz:
     get:
@@ -118,6 +120,334 @@ paths:
           description: Data tidak valid
         "401":
           description: Sesi admin diperlukan
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [media]
+      summary: Meminta URL unggah foto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: URL unggah sementara
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Jenis atau ukuran berkas tidak valid
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Peran tidak dapat mengunggah media
+  /storage/public-objects/{filePath}:
+    get:
+      operationId: getPublicStorageObject
+      tags: [media]
+      summary: Menyajikan aset publik
+      parameters:
+        - in: path
+          name: filePath
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Berkas publik
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "404":
+          description: Berkas tidak ditemukan
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getGalleryStorageObject
+      tags: [media]
+      summary: Menyajikan foto yang boleh dilihat publik
+      parameters:
+        - in: path
+          name: objectPath
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Foto album yang sudah diterbitkan
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "404":
+          description: Foto tidak ditemukan atau belum diterbitkan
+  /admin/media:
+    get:
+      operationId: getAdminMedia
+      tags: [media]
+      summary: Mencari media CMS
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Pustaka media
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMediaListResponse"
+        "401":
+          description: Sesi admin diperlukan
+    post:
+      operationId: createAdminMedia
+      tags: [media]
+      summary: Mendaftarkan foto setelah unggah langsung ke App Storage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMediaInput"
+      responses:
+        "201":
+          description: Media tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMediaItem"
+        "400":
+          description: Metadata berkas atau foto tidak valid
+        "401":
+          description: Sesi admin diperlukan
+  /admin/media/{id}:
+    patch:
+      operationId: updateAdminMedia
+      tags: [media]
+      summary: Mengubah teks alternatif dan keterangan foto
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMediaUpdate"
+      responses:
+        "200":
+          description: Metadata foto diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMediaItem"
+        "400":
+          description: Metadata tidak valid
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Foto tidak ditemukan
+    delete:
+      operationId: deleteAdminMedia
+      tags: [media]
+      summary: Menghapus foto yang tidak dipakai album
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204":
+          description: Foto dihapus
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Foto tidak ditemukan
+        "409":
+          description: Foto masih dipakai album
+  /admin/media/{id}/file:
+    get:
+      operationId: getAdminMediaFile
+      tags: [media]
+      summary: Menampilkan pratinjau media untuk pengelola
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Berkas media
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Foto tidak ditemukan
+  /admin/media/{id}/file-replacement:
+    put:
+      operationId: replaceAdminMediaFile
+      tags: [media]
+      summary: Mengganti berkas foto tanpa mengubah album terkait
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMediaFileReplacementInput"
+      responses:
+        "200":
+          description: Berkas foto diganti
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMediaItem"
+        "400":
+          description: Berkas tidak valid
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Foto tidak ditemukan
+  /admin/albums:
+    get:
+      operationId: getAdminAlbums
+      tags: [media]
+      summary: Daftar album CMS
+      responses:
+        "200":
+          description: Album yang dapat dikelola
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAlbumListResponse"
+        "401":
+          description: Sesi admin diperlukan
+    post:
+      operationId: createAdminAlbum
+      tags: [media]
+      summary: Membuat album kegiatan sebagai konsep
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAlbumInput"
+      responses:
+        "201":
+          description: Album dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAlbum"
+        "400":
+          description: Data album tidak valid
+        "401":
+          description: Sesi admin diperlukan
+  /admin/albums/{id}:
+    get:
+      operationId: getAdminAlbum
+      tags: [media]
+      summary: Detail album untuk pengelola
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Album dan foto yang dipilih
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAlbum"
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Album tidak ditemukan
+    patch:
+      operationId: updateAdminAlbum
+      tags: [media]
+      summary: Mengubah informasi album
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAlbumUpdate"
+      responses:
+        "200":
+          description: Album diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAlbum"
+        "400":
+          description: Data album tidak valid
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Album tidak ditemukan
+  /admin/albums/{id}/photos:
+    put:
+      operationId: updateAdminAlbumPhotos
+      tags: [media]
+      summary: Menyusun foto dan memilih sampul album
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAlbumPhotosInput"
+      responses:
+        "200":
+          description: Foto album diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAlbum"
+        "400":
+          description: Foto sampul harus dipilih dari foto album
+        "401":
+          description: Sesi admin diperlukan
+        "404":
+          description: Album atau foto tidak ditemukan
+  /public/albums/{slug}:
+    get:
+      operationId: getPublicAlbum
+      tags: [media]
+      summary: Membuka album yang sudah diterbitkan
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 180 }
+      responses:
+        "200":
+          description: Album beserta foto dan keterangan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAlbumResponse"
+        "404":
+          description: Album tidak ditemukan
   /admin/contact-submissions:
     get:
       operationId: getAdminContactSubmissions
@@ -406,6 +736,148 @@ components:
         outcome: { type: string, enum: [pending, success, failed] }
         details: { type: object, additionalProperties: true }
         createdAt: { type: string, format: date-time }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp, image/gif]
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath, metadata]
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string, minLength: 1 }
+        metadata: { $ref: "#/components/schemas/UploadUrlRequest" }
+    AdminMediaItem:
+      type: object
+      required: [id, originalName, objectPath, contentType, sizeBytes, altText, caption, imageUrl, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        originalName: { type: string }
+        objectPath: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        altText: { type: string }
+        caption: { type: ["string", "null"] }
+        imageUrl: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminMediaListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminMediaItem" }
+    AdminMediaInput:
+      type: object
+      required: [objectPath, originalName, contentType, sizeBytes]
+      properties:
+        objectPath: { type: string, minLength: 1, maxLength: 500 }
+        originalName: { type: string, minLength: 1, maxLength: 255 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp, image/gif] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+        altText: { type: string, maxLength: 300, default: "" }
+        caption: { type: ["string", "null"], maxLength: 500 }
+    AdminMediaUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        altText: { type: string, maxLength: 300 }
+        caption: { type: ["string", "null"], maxLength: 500 }
+    AdminMediaFileReplacementInput:
+      type: object
+      required: [objectPath, originalName, contentType, sizeBytes]
+      properties:
+        objectPath: { type: string, minLength: 1, maxLength: 500 }
+        originalName: { type: string, minLength: 1, maxLength: 255 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp, image/gif] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+    AdminAlbumInput:
+      type: object
+      required: [title, slug]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 180 }
+        slug: { type: string, minLength: 3, maxLength: 180 }
+        excerpt: { type: ["string", "null"], maxLength: 400 }
+        body: { type: ["string", "null"] }
+        category: { type: ["string", "null"], maxLength: 100 }
+    AdminAlbumUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 3, maxLength: 180 }
+        slug: { type: string, minLength: 3, maxLength: 180 }
+        excerpt: { type: ["string", "null"], maxLength: 400 }
+        body: { type: ["string", "null"] }
+        category: { type: ["string", "null"], maxLength: 100 }
+    AdminAlbumPhotosInput:
+      type: object
+      required: [mediaIds, coverMediaId]
+      properties:
+        mediaIds:
+          type: array
+          uniqueItems: true
+          maxItems: 200
+          items: { type: integer, minimum: 1 }
+        coverMediaId: { type: ["integer", "null"], minimum: 1 }
+    AdminAlbumPhoto:
+      type: object
+      required: [media, sortOrder]
+      properties:
+        media: { $ref: "#/components/schemas/AdminMediaItem" }
+        sortOrder: { type: integer }
+    AdminAlbum:
+      type: object
+      required: [id, title, slug, excerpt, body, category, status, coverMediaId, coverImageUrl, photoCount, photos, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        slug: { type: string }
+        excerpt: { type: ["string", "null"] }
+        body: { type: ["string", "null"] }
+        category: { type: ["string", "null"] }
+        status: { $ref: "#/components/schemas/ContentStatus" }
+        coverMediaId: { type: ["integer", "null"] }
+        coverImageUrl: { type: ["string", "null"] }
+        photoCount: { type: integer }
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAlbumPhoto" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminAlbumListResponse:
+      type: object
+      required: [albums]
+      properties:
+        albums:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAlbum" }
+    PublicGalleryPhoto:
+      type: object
+      required: [id, imageUrl, altText, caption]
+      properties:
+        id: { type: integer }
+        imageUrl: { type: string }
+        altText: { type: string }
+        caption: { type: ["string", "null"] }
+    PublicAlbumResponse:
+      type: object
+      required: [album, photos]
+      properties:
+        album: { $ref: "#/components/schemas/ContentItem" }
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/PublicGalleryPhoto" }
     ContentItem:
       type: object
       required: [id, type, title, slug, status, createdAt, updatedAt]

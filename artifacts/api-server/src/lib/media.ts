@@ -1,0 +1,117 @@
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+
+export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+export const SUPPORTED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+] as const;
+
+const storage = new ObjectStorageService();
+
+export class InvalidMediaFileError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidMediaFileError";
+  }
+}
+
+export function storageObjectUrl(objectPath: string): string {
+  return `/api/storage${objectPath}`;
+}
+
+export function adminMediaFileUrl(mediaId: number): string {
+  return `/api/admin/media/${mediaId}/file`;
+}
+
+export function isGeneratedUploadPath(objectPath: string): boolean {
+  return /^\/objects\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    objectPath,
+  );
+}
+
+function detectedImageType(bytes: Buffer): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return "image/png";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  if (
+    bytes.length >= 6 &&
+    ["GIF87a", "GIF89a"].includes(bytes.toString("ascii", 0, 6))
+  ) {
+    return "image/gif";
+  }
+  return null;
+}
+
+export async function validateUploadedImage(input: {
+  objectPath: string;
+  originalName: string;
+  contentType: string;
+  sizeBytes: number;
+}) {
+  if (
+    !isGeneratedUploadPath(input.objectPath) ||
+    !input.originalName.trim() ||
+    input.originalName.length > 255 ||
+    !SUPPORTED_IMAGE_TYPES.includes(input.contentType as (typeof SUPPORTED_IMAGE_TYPES)[number]) ||
+    !Number.isInteger(input.sizeBytes) ||
+    input.sizeBytes < 1 ||
+    input.sizeBytes > MAX_MEDIA_BYTES
+  ) {
+    throw new InvalidMediaFileError("Pilih foto JPG, PNG, WebP, atau GIF maksimal 10 MB.");
+  }
+
+  let file;
+  try {
+    file = await storage.getObjectEntityFile(input.objectPath);
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      throw new InvalidMediaFileError("Berkas unggahan tidak ditemukan.");
+    }
+    throw error;
+  }
+
+  const [metadata] = await file.getMetadata();
+  const storedSize = Number(metadata.size ?? 0);
+  const storedType = String(metadata.contentType ?? "");
+  if (
+    storedSize !== input.sizeBytes ||
+    storedSize < 1 ||
+    storedSize > MAX_MEDIA_BYTES ||
+    storedType !== input.contentType
+  ) {
+    await file.delete({ ignoreNotFound: true }).catch(() => undefined);
+    throw new InvalidMediaFileError("Jenis atau ukuran foto tidak sesuai dengan berkas unggahan.");
+  }
+
+  const [header] = await file.download({ start: 0, end: 15 });
+  if (detectedImageType(header) !== input.contentType) {
+    await file.delete({ ignoreNotFound: true }).catch(() => undefined);
+    throw new InvalidMediaFileError("Isi berkas bukan foto dengan format yang didukung.");
+  }
+  return file;
+}
+
+export async function deleteStoredObject(objectPath: string): Promise<void> {
+  if (!isGeneratedUploadPath(objectPath)) return;
+  try {
+    const file = await storage.getObjectEntityFile(objectPath);
+    await file.delete({ ignoreNotFound: true });
+  } catch (error) {
+    if (!(error instanceof ObjectNotFoundError)) throw error;
+  }
+}

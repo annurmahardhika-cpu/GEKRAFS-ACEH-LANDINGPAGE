@@ -107,6 +107,235 @@ export interface AdminAuditEvent {
   createdAt: string;
 }
 
+export interface ErrorEnvelope {
+  error: string;
+}
+
+export type UploadUrlRequestContentType = typeof UploadUrlRequestContentType[keyof typeof UploadUrlRequestContentType];
+
+
+export const UploadUrlRequestContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'image/gif': 'image/gif',
+} as const;
+
+export interface UploadUrlRequest {
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: UploadUrlRequestContentType;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  /** @minLength 1 */
+  objectPath: string;
+  metadata: UploadUrlRequest;
+}
+
+export interface AdminMediaItem {
+  id: number;
+  originalName: string;
+  objectPath: string;
+  contentType: string;
+  sizeBytes: number;
+  altText: string;
+  /** @nullable */
+  caption: string | null;
+  imageUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminMediaListResponse {
+  items: AdminMediaItem[];
+}
+
+export type AdminMediaInputContentType = typeof AdminMediaInputContentType[keyof typeof AdminMediaInputContentType];
+
+
+export const AdminMediaInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'image/gif': 'image/gif',
+} as const;
+
+export interface AdminMediaInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  objectPath: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  originalName: string;
+  contentType: AdminMediaInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  sizeBytes: number;
+  /** @maxLength 300 */
+  altText?: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  caption?: string | null;
+}
+
+export interface AdminMediaUpdate {
+  /** @maxLength 300 */
+  altText?: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  caption?: string | null;
+}
+
+export type AdminMediaFileReplacementInputContentType = typeof AdminMediaFileReplacementInputContentType[keyof typeof AdminMediaFileReplacementInputContentType];
+
+
+export const AdminMediaFileReplacementInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'image/gif': 'image/gif',
+} as const;
+
+export interface AdminMediaFileReplacementInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  objectPath: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  originalName: string;
+  contentType: AdminMediaFileReplacementInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  sizeBytes: number;
+}
+
+export interface AdminAlbumInput {
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  slug: string;
+  /**
+     * @maxLength 400
+     * @nullable
+     */
+  excerpt?: string | null;
+  /** @nullable */
+  body?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  category?: string | null;
+}
+
+export interface AdminAlbumUpdate {
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  title?: string;
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  slug?: string;
+  /**
+     * @maxLength 400
+     * @nullable
+     */
+  excerpt?: string | null;
+  /** @nullable */
+  body?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  category?: string | null;
+}
+
+export interface AdminAlbumPhotosInput {
+  /**
+     * @maxItems 200
+     * @items.minimum 1
+     */
+  mediaIds: number[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  coverMediaId: number | null;
+}
+
+export interface AdminAlbumPhoto {
+  media: AdminMediaItem;
+  sortOrder: number;
+}
+
+export interface AdminAlbum {
+  id: number;
+  title: string;
+  slug: string;
+  /** @nullable */
+  excerpt: string | null;
+  /** @nullable */
+  body: string | null;
+  /** @nullable */
+  category: string | null;
+  status: ContentStatus;
+  /** @nullable */
+  coverMediaId: number | null;
+  /** @nullable */
+  coverImageUrl: string | null;
+  photoCount: number;
+  photos: AdminAlbumPhoto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminAlbumListResponse {
+  albums: AdminAlbum[];
+}
+
+export interface PublicGalleryPhoto {
+  id: number;
+  imageUrl: string;
+  altText: string;
+  /** @nullable */
+  caption: string | null;
+}
+
 export interface ContentItem {
   id: number;
   type: ContentType;
@@ -125,6 +354,11 @@ export interface ContentItem {
   publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PublicAlbumResponse {
+  album: ContentItem;
+  photos: PublicGalleryPhoto[];
 }
 
 export interface ContentInput {
@@ -239,6 +473,13 @@ type?: ContentType;
 export type GetAdminContentParams = {
 type?: ContentType;
 status?: ContentStatus;
+/**
+ * @maxLength 120
+ */
+search?: string;
+};
+
+export type GetAdminMediaParams = {
 /**
  * @maxLength 120
  */

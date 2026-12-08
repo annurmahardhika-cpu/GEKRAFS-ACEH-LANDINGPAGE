@@ -19,3 +19,4 @@
 
 export * from "./content";
 export * from "./audit";
+export * from "./media";

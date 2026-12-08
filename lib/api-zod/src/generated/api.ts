@@ -141,6 +141,504 @@ export const CreateAdminContentResponse = zod.object({
 
 
 /**
+ * @summary Meminta URL unggah foto
+ */
+export const requestUploadUrlBodyNameMax = 255;
+
+export const requestUploadUrlBodySizeMax = 10485760;
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1).max(requestUploadUrlBodyNameMax),
+  "size": zod.int().min(1).max(requestUploadUrlBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+})
+
+
+export const requestUploadUrlResponseMetadataNameMax = 255;
+
+export const requestUploadUrlResponseMetadataSizeMax = 10485760;
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.url(),
+  "objectPath": zod.string().min(1),
+  "metadata": zod.object({
+  "name": zod.string().min(1).max(requestUploadUrlResponseMetadataNameMax),
+  "size": zod.int().min(1).max(requestUploadUrlResponseMetadataSizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+})
+})
+
+
+/**
+ * @summary Menyajikan aset publik
+ */
+export const GetPublicStorageObjectParams = zod.object({
+  "filePath": zod.coerce.string()
+})
+
+export const GetPublicStorageObjectResponse = zod.unknown()
+
+
+/**
+ * @summary Menyajikan foto yang boleh dilihat publik
+ */
+export const GetGalleryStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetGalleryStorageObjectResponse = zod.unknown()
+
+
+/**
+ * @summary Mencari media CMS
+ */
+export const getAdminMediaQuerySearchMax = 120;
+
+
+
+export const GetAdminMediaQueryParams = zod.object({
+  "search": zod.coerce.string().max(getAdminMediaQuerySearchMax).optional()
+})
+
+export const GetAdminMediaResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Mendaftarkan foto setelah unggah langsung ke App Storage
+ */
+export const createAdminMediaBodyObjectPathMax = 500;
+
+export const createAdminMediaBodyOriginalNameMax = 255;
+
+export const createAdminMediaBodySizeBytesMax = 10485760;
+
+export const createAdminMediaBodyAltTextDefault = ``;
+export const createAdminMediaBodyAltTextMax = 300;
+
+export const createAdminMediaBodyCaptionMax = 500;
+
+
+
+export const CreateAdminMediaBody = zod.object({
+  "objectPath": zod.string().min(1).max(createAdminMediaBodyObjectPathMax),
+  "originalName": zod.string().min(1).max(createAdminMediaBodyOriginalNameMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  "sizeBytes": zod.int().min(1).max(createAdminMediaBodySizeBytesMax),
+  "altText": zod.string().max(createAdminMediaBodyAltTextMax).default(createAdminMediaBodyAltTextDefault),
+  "caption": zod.string().max(createAdminMediaBodyCaptionMax).nullish()
+})
+
+export const CreateAdminMediaResponse = zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mengubah teks alternatif dan keterangan foto
+ */
+
+
+
+export const UpdateAdminMediaParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const updateAdminMediaBodyAltTextMax = 300;
+
+export const updateAdminMediaBodyCaptionMax = 500;
+
+
+
+export const UpdateAdminMediaBody = zod.object({
+  "altText": zod.string().max(updateAdminMediaBodyAltTextMax).optional(),
+  "caption": zod.string().max(updateAdminMediaBodyCaptionMax).nullish()
+})
+
+export const UpdateAdminMediaResponse = zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Menghapus foto yang tidak dipakai album
+ */
+
+
+
+export const DeleteAdminMediaParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const DeleteAdminMediaResponse = zod.void()
+
+
+/**
+ * @summary Menampilkan pratinjau media untuk pengelola
+ */
+
+
+
+export const GetAdminMediaFileParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const GetAdminMediaFileResponse = zod.unknown()
+
+
+/**
+ * @summary Mengganti berkas foto tanpa mengubah album terkait
+ */
+
+
+
+export const ReplaceAdminMediaFileParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const replaceAdminMediaFileBodyObjectPathMax = 500;
+
+export const replaceAdminMediaFileBodyOriginalNameMax = 255;
+
+export const replaceAdminMediaFileBodySizeBytesMax = 10485760;
+
+
+
+export const ReplaceAdminMediaFileBody = zod.object({
+  "objectPath": zod.string().min(1).max(replaceAdminMediaFileBodyObjectPathMax),
+  "originalName": zod.string().min(1).max(replaceAdminMediaFileBodyOriginalNameMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  "sizeBytes": zod.int().min(1).max(replaceAdminMediaFileBodySizeBytesMax)
+})
+
+export const ReplaceAdminMediaFileResponse = zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Daftar album CMS
+ */
+export const GetAdminAlbumsResponse = zod.object({
+  "albums": zod.array(zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "coverMediaId": zod.int().nullable(),
+  "coverImageUrl": zod.string().nullable(),
+  "photoCount": zod.int(),
+  "photos": zod.array(zod.object({
+  "media": zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "sortOrder": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Membuat album kegiatan sebagai konsep
+ */
+export const createAdminAlbumBodyTitleMin = 3;
+export const createAdminAlbumBodyTitleMax = 180;
+
+export const createAdminAlbumBodySlugMin = 3;
+export const createAdminAlbumBodySlugMax = 180;
+
+export const createAdminAlbumBodyExcerptMax = 400;
+
+export const createAdminAlbumBodyCategoryMax = 100;
+
+
+
+export const CreateAdminAlbumBody = zod.object({
+  "title": zod.string().min(createAdminAlbumBodyTitleMin).max(createAdminAlbumBodyTitleMax),
+  "slug": zod.string().min(createAdminAlbumBodySlugMin).max(createAdminAlbumBodySlugMax),
+  "excerpt": zod.string().max(createAdminAlbumBodyExcerptMax).nullish(),
+  "body": zod.string().nullish(),
+  "category": zod.string().max(createAdminAlbumBodyCategoryMax).nullish()
+})
+
+export const CreateAdminAlbumResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "coverMediaId": zod.int().nullable(),
+  "coverImageUrl": zod.string().nullable(),
+  "photoCount": zod.int(),
+  "photos": zod.array(zod.object({
+  "media": zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "sortOrder": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Detail album untuk pengelola
+ */
+
+
+
+export const GetAdminAlbumParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const GetAdminAlbumResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "coverMediaId": zod.int().nullable(),
+  "coverImageUrl": zod.string().nullable(),
+  "photoCount": zod.int(),
+  "photos": zod.array(zod.object({
+  "media": zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "sortOrder": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mengubah informasi album
+ */
+
+
+
+export const UpdateAdminAlbumParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const updateAdminAlbumBodyTitleMin = 3;
+export const updateAdminAlbumBodyTitleMax = 180;
+
+export const updateAdminAlbumBodySlugMin = 3;
+export const updateAdminAlbumBodySlugMax = 180;
+
+export const updateAdminAlbumBodyExcerptMax = 400;
+
+export const updateAdminAlbumBodyCategoryMax = 100;
+
+
+
+export const UpdateAdminAlbumBody = zod.object({
+  "title": zod.string().min(updateAdminAlbumBodyTitleMin).max(updateAdminAlbumBodyTitleMax).optional(),
+  "slug": zod.string().min(updateAdminAlbumBodySlugMin).max(updateAdminAlbumBodySlugMax).optional(),
+  "excerpt": zod.string().max(updateAdminAlbumBodyExcerptMax).nullish(),
+  "body": zod.string().nullish(),
+  "category": zod.string().max(updateAdminAlbumBodyCategoryMax).nullish()
+})
+
+export const UpdateAdminAlbumResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "coverMediaId": zod.int().nullable(),
+  "coverImageUrl": zod.string().nullable(),
+  "photoCount": zod.int(),
+  "photos": zod.array(zod.object({
+  "media": zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "sortOrder": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Menyusun foto dan memilih sampul album
+ */
+
+
+
+export const UpdateAdminAlbumPhotosParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+
+export const updateAdminAlbumPhotosBodyMediaIdsMax = 200;
+
+
+
+
+export const UpdateAdminAlbumPhotosBody = zod.object({
+  "mediaIds": zod.array(zod.int().min(1)).max(updateAdminAlbumPhotosBodyMediaIdsMax),
+  "coverMediaId": zod.int().min(1).nullable()
+})
+
+export const UpdateAdminAlbumPhotosResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "category": zod.string().nullable(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "coverMediaId": zod.int().nullable(),
+  "coverImageUrl": zod.string().nullable(),
+  "photoCount": zod.int(),
+  "photos": zod.array(zod.object({
+  "media": zod.object({
+  "id": zod.int(),
+  "originalName": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.int(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "sortOrder": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Membuka album yang sudah diterbitkan
+ */
+export const getPublicAlbumPathSlugMax = 180;
+
+
+
+export const GetPublicAlbumParams = zod.object({
+  "slug": zod.coerce.string().min(1).max(getPublicAlbumPathSlugMax)
+})
+
+export const GetPublicAlbumResponse = zod.object({
+  "album": zod.object({
+  "id": zod.int(),
+  "type": zod.enum(['article', 'activity', 'program', 'page', 'person', 'partner', 'album']),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullish(),
+  "body": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "category": zod.string().nullish(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "publishedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "photos": zod.array(zod.object({
+  "id": zod.int(),
+  "imageUrl": zod.string(),
+  "altText": zod.string(),
+  "caption": zod.string().nullable()
+}))
+})
+
+
+/**
  * @summary Daftar pesan kolaborasi yang masuk
  */
 export const GetAdminContactSubmissionsResponseItem = zod.object({

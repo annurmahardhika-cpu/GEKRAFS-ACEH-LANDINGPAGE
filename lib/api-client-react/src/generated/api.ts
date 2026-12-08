@@ -25,9 +25,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminAlbum,
+  AdminAlbumInput,
+  AdminAlbumListResponse,
+  AdminAlbumPhotosInput,
+  AdminAlbumUpdate,
   AdminAuditEvent,
   AdminInvitation,
   AdminInvitationInput,
+  AdminMediaFileReplacementInput,
+  AdminMediaInput,
+  AdminMediaItem,
+  AdminMediaListResponse,
+  AdminMediaUpdate,
   AdminUser,
   AdminUserUpdate,
   AdminUsersResponse,
@@ -40,8 +50,12 @@ import type {
   DashboardSummary,
   GetAdminAuditEventsParams,
   GetAdminContentParams,
+  GetAdminMediaParams,
   GetPublicContentParams,
-  HealthStatus
+  HealthStatus,
+  PublicAlbumResponse,
+  UploadUrlRequest,
+  UploadUrlResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -577,6 +591,1414 @@ export const useCreateAdminContent = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateAdminContentMutationOptions(options), queryClient);
     }
+
+export const getRequestUploadUrlUrl = () => {
+
+
+
+
+  return `/api/storage/uploads/request-url`
+}
+
+/**
+ * @summary Meminta URL unggah foto
+ */
+export const requestUploadUrl = async (uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<UploadUrlResponse>(getRequestUploadUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestUploadUrlMutationKey = () => ['requestUploadUrl'] as const;
+
+export const getRequestUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getRequestUploadUrlMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestUploadUrl>>, RequestUploadUrlMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestUploadUrl>>>
+    export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestUploadUrlMutationError = ErrorType<void>
+    export type RequestUploadUrlMutationVariables = {data: BodyType<UploadUrlRequest>}
+
+    /**
+ * @summary Meminta URL unggah foto
+ */
+export const useRequestUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestUploadUrl>>,
+        TError,
+        RequestUploadUrlMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestUploadUrlMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicStorageObjectUrl = (filePath: string,) => {
+
+
+
+
+  return `/api/storage/public-objects/${filePath}`
+}
+
+/**
+ * @summary Menyajikan aset publik
+ */
+export const getPublicStorageObject = async (filePath: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPublicStorageObjectUrl(filePath),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicStorageObjectQueryKey = (filePath: string,) => {
+    return [
+    `/api/storage/public-objects/${filePath}`
+    ] as const;
+    }
+
+
+export const getGetPublicStorageObjectQueryOptions = <TData = Awaited<ReturnType<typeof getPublicStorageObject>>, TError = ErrorType<void>>(filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicStorageObjectQueryKey(filePath);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicStorageObject>>> = ({ signal }) => getPublicStorageObject(filePath, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: filePath !== null && filePath !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicStorageObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicStorageObject>>>
+export type GetPublicStorageObjectQueryError = ErrorType<void>
+
+
+export function useGetPublicStorageObject<TData = Awaited<ReturnType<typeof getPublicStorageObject>>, TError = ErrorType<void>>(
+ filePath: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicStorageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicStorageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicStorageObject<TData = Awaited<ReturnType<typeof getPublicStorageObject>>, TError = ErrorType<void>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicStorageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicStorageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicStorageObject<TData = Awaited<ReturnType<typeof getPublicStorageObject>>, TError = ErrorType<void>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Menyajikan aset publik
+ */
+
+export function useGetPublicStorageObject<TData = Awaited<ReturnType<typeof getPublicStorageObject>>, TError = ErrorType<void>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicStorageObjectQueryOptions(filePath,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGalleryStorageObjectUrl = (objectPath: string,) => {
+
+
+
+
+  return `/api/storage/objects/${objectPath}`
+}
+
+/**
+ * @summary Menyajikan foto yang boleh dilihat publik
+ */
+export const getGalleryStorageObject = async (objectPath: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetGalleryStorageObjectUrl(objectPath),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGalleryStorageObjectQueryKey = (objectPath: string,) => {
+    return [
+    `/api/storage/objects/${objectPath}`
+    ] as const;
+    }
+
+
+export const getGetGalleryStorageObjectQueryOptions = <TData = Awaited<ReturnType<typeof getGalleryStorageObject>>, TError = ErrorType<void>>(objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGalleryStorageObjectQueryKey(objectPath);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGalleryStorageObject>>> = ({ signal }) => getGalleryStorageObject(objectPath, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: objectPath !== null && objectPath !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetGalleryStorageObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getGalleryStorageObject>>>
+export type GetGalleryStorageObjectQueryError = ErrorType<void>
+
+
+export function useGetGalleryStorageObject<TData = Awaited<ReturnType<typeof getGalleryStorageObject>>, TError = ErrorType<void>>(
+ objectPath: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGalleryStorageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getGalleryStorageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGalleryStorageObject<TData = Awaited<ReturnType<typeof getGalleryStorageObject>>, TError = ErrorType<void>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGalleryStorageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getGalleryStorageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGalleryStorageObject<TData = Awaited<ReturnType<typeof getGalleryStorageObject>>, TError = ErrorType<void>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Menyajikan foto yang boleh dilihat publik
+ */
+
+export function useGetGalleryStorageObject<TData = Awaited<ReturnType<typeof getGalleryStorageObject>>, TError = ErrorType<void>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGalleryStorageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetGalleryStorageObjectQueryOptions(objectPath,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminMediaUrl = (params?: GetAdminMediaParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/media?${stringifiedParams}` : `/api/admin/media`
+}
+
+/**
+ * @summary Mencari media CMS
+ */
+export const getAdminMedia = async (params?: GetAdminMediaParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminMediaListResponse> => {
+
+  return customFetch<AdminMediaListResponse>(getGetAdminMediaUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminMediaQueryKey = (params?: GetAdminMediaParams,) => {
+    return [
+    `/api/admin/media`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminMediaQueryOptions = <TData = Awaited<ReturnType<typeof getAdminMedia>>, TError = ErrorType<void>>(params?: GetAdminMediaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminMediaQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminMedia>>> = ({ signal }) => getAdminMedia(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminMedia>>>
+export type GetAdminMediaQueryError = ErrorType<void>
+
+
+export function useGetAdminMedia<TData = Awaited<ReturnType<typeof getAdminMedia>>, TError = ErrorType<void>>(
+ params: undefined |  GetAdminMediaParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminMedia<TData = Awaited<ReturnType<typeof getAdminMedia>>, TError = ErrorType<void>>(
+ params?: GetAdminMediaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminMedia<TData = Awaited<ReturnType<typeof getAdminMedia>>, TError = ErrorType<void>>(
+ params?: GetAdminMediaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Mencari media CMS
+ */
+
+export function useGetAdminMedia<TData = Awaited<ReturnType<typeof getAdminMedia>>, TError = ErrorType<void>>(
+ params?: GetAdminMediaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminMediaQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminMediaUrl = () => {
+
+
+
+
+  return `/api/admin/media`
+}
+
+/**
+ * @summary Mendaftarkan foto setelah unggah langsung ke App Storage
+ */
+export const createAdminMedia = async (adminMediaInput: AdminMediaInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminMediaItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminMediaItem>(getCreateAdminMediaUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminMediaInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminMediaMutationKey = () => ['createAdminMedia'] as const;
+
+export const getCreateAdminMediaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminMedia>>, TError,CreateAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminMedia>>, TError,CreateAdminMediaMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminMedia>>, CreateAdminMediaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminMedia(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminMediaMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminMedia>>>
+    export type CreateAdminMediaMutationBody = BodyType<AdminMediaInput>
+    export type CreateAdminMediaMutationError = ErrorType<void>
+    export type CreateAdminMediaMutationVariables = {data: BodyType<AdminMediaInput>}
+
+    /**
+ * @summary Mendaftarkan foto setelah unggah langsung ke App Storage
+ */
+export const useCreateAdminMedia = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminMedia>>, TError,CreateAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminMedia>>,
+        TError,
+        CreateAdminMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminMediaMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminMediaUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/media/${id}`
+}
+
+/**
+ * @summary Mengubah teks alternatif dan keterangan foto
+ */
+export const updateAdminMedia = async (id: number,
+    adminMediaUpdate: AdminMediaUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminMediaItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminMediaItem>(getUpdateAdminMediaUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminMediaUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminMediaMutationKey = () => ['updateAdminMedia'] as const;
+
+export const getUpdateAdminMediaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminMedia>>, TError,UpdateAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminMedia>>, TError,UpdateAdminMediaMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminMedia>>, UpdateAdminMediaMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminMedia(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminMediaMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminMedia>>>
+    export type UpdateAdminMediaMutationBody = BodyType<AdminMediaUpdate>
+    export type UpdateAdminMediaMutationError = ErrorType<void>
+    export type UpdateAdminMediaMutationVariables = {id: number;data: BodyType<AdminMediaUpdate>}
+
+    /**
+ * @summary Mengubah teks alternatif dan keterangan foto
+ */
+export const useUpdateAdminMedia = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminMedia>>, TError,UpdateAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminMedia>>,
+        TError,
+        UpdateAdminMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminMediaMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminMediaUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/media/${id}`
+}
+
+/**
+ * @summary Menghapus foto yang tidak dipakai album
+ */
+export const deleteAdminMedia = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminMediaUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminMediaMutationKey = () => ['deleteAdminMedia'] as const;
+
+export const getDeleteAdminMediaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminMedia>>, TError,DeleteAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminMedia>>, TError,DeleteAdminMediaMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminMedia>>, DeleteAdminMediaMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminMedia(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminMediaMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminMedia>>>
+
+    export type DeleteAdminMediaMutationError = ErrorType<void>
+    export type DeleteAdminMediaMutationVariables = {id: number}
+
+    /**
+ * @summary Menghapus foto yang tidak dipakai album
+ */
+export const useDeleteAdminMedia = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminMedia>>, TError,DeleteAdminMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminMedia>>,
+        TError,
+        DeleteAdminMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminMediaMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminMediaFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/media/${id}/file`
+}
+
+/**
+ * @summary Menampilkan pratinjau media untuk pengelola
+ */
+export const getAdminMediaFile = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdminMediaFileUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminMediaFileQueryKey = (id: number,) => {
+    return [
+    `/api/admin/media/${id}/file`
+    ] as const;
+    }
+
+
+export const getGetAdminMediaFileQueryOptions = <TData = Awaited<ReturnType<typeof getAdminMediaFile>>, TError = ErrorType<void>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminMediaFileQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminMediaFile>>> = ({ signal }) => getAdminMediaFile(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminMediaFileQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminMediaFile>>>
+export type GetAdminMediaFileQueryError = ErrorType<void>
+
+
+export function useGetAdminMediaFile<TData = Awaited<ReturnType<typeof getAdminMediaFile>>, TError = ErrorType<void>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMediaFile>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMediaFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminMediaFile<TData = Awaited<ReturnType<typeof getAdminMediaFile>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMediaFile>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMediaFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminMediaFile<TData = Awaited<ReturnType<typeof getAdminMediaFile>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Menampilkan pratinjau media untuk pengelola
+ */
+
+export function useGetAdminMediaFile<TData = Awaited<ReturnType<typeof getAdminMediaFile>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMediaFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminMediaFileQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReplaceAdminMediaFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/media/${id}/file-replacement`
+}
+
+/**
+ * @summary Mengganti berkas foto tanpa mengubah album terkait
+ */
+export const replaceAdminMediaFile = async (id: number,
+    adminMediaFileReplacementInput: AdminMediaFileReplacementInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminMediaItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminMediaItem>(getReplaceAdminMediaFileUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminMediaFileReplacementInput)
+  }
+);}
+
+
+
+
+
+export const getReplaceAdminMediaFileMutationKey = () => ['replaceAdminMediaFile'] as const;
+
+export const getReplaceAdminMediaFileMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceAdminMediaFile>>, TError,ReplaceAdminMediaFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceAdminMediaFile>>, TError,ReplaceAdminMediaFileMutationVariables, TContext> => {
+
+const mutationKey = getReplaceAdminMediaFileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceAdminMediaFile>>, ReplaceAdminMediaFileMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  replaceAdminMediaFile(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceAdminMediaFileMutationResult = NonNullable<Awaited<ReturnType<typeof replaceAdminMediaFile>>>
+    export type ReplaceAdminMediaFileMutationBody = BodyType<AdminMediaFileReplacementInput>
+    export type ReplaceAdminMediaFileMutationError = ErrorType<void>
+    export type ReplaceAdminMediaFileMutationVariables = {id: number;data: BodyType<AdminMediaFileReplacementInput>}
+
+    /**
+ * @summary Mengganti berkas foto tanpa mengubah album terkait
+ */
+export const useReplaceAdminMediaFile = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceAdminMediaFile>>, TError,ReplaceAdminMediaFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replaceAdminMediaFile>>,
+        TError,
+        ReplaceAdminMediaFileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplaceAdminMediaFileMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminAlbumsUrl = () => {
+
+
+
+
+  return `/api/admin/albums`
+}
+
+/**
+ * @summary Daftar album CMS
+ */
+export const getAdminAlbums = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminAlbumListResponse> => {
+
+  return customFetch<AdminAlbumListResponse>(getGetAdminAlbumsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAlbumsQueryKey = () => {
+    return [
+    `/api/admin/albums`
+    ] as const;
+    }
+
+
+export const getGetAdminAlbumsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAlbums>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAlbumsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAlbums>>> = ({ signal }) => getAdminAlbums({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminAlbumsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAlbums>>>
+export type GetAdminAlbumsQueryError = ErrorType<void>
+
+
+export function useGetAdminAlbums<TData = Awaited<ReturnType<typeof getAdminAlbums>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminAlbums>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminAlbums>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminAlbums<TData = Awaited<ReturnType<typeof getAdminAlbums>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminAlbums>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminAlbums>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminAlbums<TData = Awaited<ReturnType<typeof getAdminAlbums>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar album CMS
+ */
+
+export function useGetAdminAlbums<TData = Awaited<ReturnType<typeof getAdminAlbums>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbums>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminAlbumsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminAlbumUrl = () => {
+
+
+
+
+  return `/api/admin/albums`
+}
+
+/**
+ * @summary Membuat album kegiatan sebagai konsep
+ */
+export const createAdminAlbum = async (adminAlbumInput: AdminAlbumInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminAlbum> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminAlbum>(getCreateAdminAlbumUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminAlbumInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminAlbumMutationKey = () => ['createAdminAlbum'] as const;
+
+export const getCreateAdminAlbumMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminAlbum>>, TError,CreateAdminAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminAlbum>>, TError,CreateAdminAlbumMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminAlbumMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminAlbum>>, CreateAdminAlbumMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminAlbum(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminAlbumMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminAlbum>>>
+    export type CreateAdminAlbumMutationBody = BodyType<AdminAlbumInput>
+    export type CreateAdminAlbumMutationError = ErrorType<void>
+    export type CreateAdminAlbumMutationVariables = {data: BodyType<AdminAlbumInput>}
+
+    /**
+ * @summary Membuat album kegiatan sebagai konsep
+ */
+export const useCreateAdminAlbum = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminAlbum>>, TError,CreateAdminAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminAlbum>>,
+        TError,
+        CreateAdminAlbumMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminAlbumMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminAlbumUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/albums/${id}`
+}
+
+/**
+ * @summary Detail album untuk pengelola
+ */
+export const getAdminAlbum = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<AdminAlbum> => {
+
+  return customFetch<AdminAlbum>(getGetAdminAlbumUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAlbumQueryKey = (id: number,) => {
+    return [
+    `/api/admin/albums/${id}`
+    ] as const;
+    }
+
+
+export const getGetAdminAlbumQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAlbum>>, TError = ErrorType<void>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAlbumQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAlbum>>> = ({ signal }) => getAdminAlbum(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminAlbumQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAlbum>>>
+export type GetAdminAlbumQueryError = ErrorType<void>
+
+
+export function useGetAdminAlbum<TData = Awaited<ReturnType<typeof getAdminAlbum>>, TError = ErrorType<void>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminAlbum>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminAlbum>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminAlbum<TData = Awaited<ReturnType<typeof getAdminAlbum>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminAlbum>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminAlbum>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminAlbum<TData = Awaited<ReturnType<typeof getAdminAlbum>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Detail album untuk pengelola
+ */
+
+export function useGetAdminAlbum<TData = Awaited<ReturnType<typeof getAdminAlbum>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminAlbumQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminAlbumUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/albums/${id}`
+}
+
+/**
+ * @summary Mengubah informasi album
+ */
+export const updateAdminAlbum = async (id: number,
+    adminAlbumUpdate: AdminAlbumUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminAlbum> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminAlbum>(getUpdateAdminAlbumUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminAlbumUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminAlbumMutationKey = () => ['updateAdminAlbum'] as const;
+
+export const getUpdateAdminAlbumMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbum>>, TError,UpdateAdminAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbum>>, TError,UpdateAdminAlbumMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminAlbumMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminAlbum>>, UpdateAdminAlbumMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminAlbum(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminAlbumMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminAlbum>>>
+    export type UpdateAdminAlbumMutationBody = BodyType<AdminAlbumUpdate>
+    export type UpdateAdminAlbumMutationError = ErrorType<void>
+    export type UpdateAdminAlbumMutationVariables = {id: number;data: BodyType<AdminAlbumUpdate>}
+
+    /**
+ * @summary Mengubah informasi album
+ */
+export const useUpdateAdminAlbum = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbum>>, TError,UpdateAdminAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminAlbum>>,
+        TError,
+        UpdateAdminAlbumMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminAlbumMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminAlbumPhotosUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/albums/${id}/photos`
+}
+
+/**
+ * @summary Menyusun foto dan memilih sampul album
+ */
+export const updateAdminAlbumPhotos = async (id: number,
+    adminAlbumPhotosInput: AdminAlbumPhotosInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminAlbum> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminAlbum>(getUpdateAdminAlbumPhotosUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminAlbumPhotosInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminAlbumPhotosMutationKey = () => ['updateAdminAlbumPhotos'] as const;
+
+export const getUpdateAdminAlbumPhotosMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbumPhotos>>, TError,UpdateAdminAlbumPhotosMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbumPhotos>>, TError,UpdateAdminAlbumPhotosMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminAlbumPhotosMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminAlbumPhotos>>, UpdateAdminAlbumPhotosMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminAlbumPhotos(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminAlbumPhotosMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminAlbumPhotos>>>
+    export type UpdateAdminAlbumPhotosMutationBody = BodyType<AdminAlbumPhotosInput>
+    export type UpdateAdminAlbumPhotosMutationError = ErrorType<void>
+    export type UpdateAdminAlbumPhotosMutationVariables = {id: number;data: BodyType<AdminAlbumPhotosInput>}
+
+    /**
+ * @summary Menyusun foto dan memilih sampul album
+ */
+export const useUpdateAdminAlbumPhotos = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAlbumPhotos>>, TError,UpdateAdminAlbumPhotosMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminAlbumPhotos>>,
+        TError,
+        UpdateAdminAlbumPhotosMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminAlbumPhotosMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicAlbumUrl = (slug: string,) => {
+
+
+
+
+  return `/api/public/albums/${slug}`
+}
+
+/**
+ * @summary Membuka album yang sudah diterbitkan
+ */
+export const getPublicAlbum = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<PublicAlbumResponse> => {
+
+  return customFetch<PublicAlbumResponse>(getGetPublicAlbumUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicAlbumQueryKey = (slug: string,) => {
+    return [
+    `/api/public/albums/${slug}`
+    ] as const;
+    }
+
+
+export const getGetPublicAlbumQueryOptions = <TData = Awaited<ReturnType<typeof getPublicAlbum>>, TError = ErrorType<void>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicAlbumQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicAlbum>>> = ({ signal }) => getPublicAlbum(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicAlbumQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicAlbum>>>
+export type GetPublicAlbumQueryError = ErrorType<void>
+
+
+export function useGetPublicAlbum<TData = Awaited<ReturnType<typeof getPublicAlbum>>, TError = ErrorType<void>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicAlbum>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicAlbum>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicAlbum<TData = Awaited<ReturnType<typeof getPublicAlbum>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicAlbum>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicAlbum>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicAlbum<TData = Awaited<ReturnType<typeof getPublicAlbum>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Membuka album yang sudah diterbitkan
+ */
+
+export function useGetPublicAlbum<TData = Awaited<ReturnType<typeof getPublicAlbum>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAlbum>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicAlbumQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAdminContactSubmissionsUrl = () => {
 

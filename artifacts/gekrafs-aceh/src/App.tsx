@@ -20,6 +20,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
+import { AdminGalleryPage, PublicAlbumDetailPage, PublicGalleryPage } from '@/pages/gallery';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -84,6 +85,7 @@ const navItems = [
   { href: '/program', label: 'Program' },
   { href: '/aktivitas', label: 'Aktivitas' },
   { href: '/berita', label: 'Berita' },
+  { href: '/galeri', label: 'Galeri' },
   { href: '/kontak', label: 'Kontak' },
 ];
 
@@ -341,7 +343,7 @@ function AdminPage() {
   };
   const stats = dashboard.data;
   return <div className="admin-area"><header className="admin-top"><Link href="/" className="admin-logo"><img src={`${basePath}/gekrafs-aceh.png`} alt=""/> <span>GEKRAFS <small>CMS ACEH</small></span></Link><div className="admin-user"><span>{user?.firstName || user?.primaryEmailAddress?.emailAddress || 'Pengelola'}</span><button type="button" onClick={() => { queryClient.clear(); void signOut({ redirectUrl: basePath || '/' }); }} className="quiet-button">Keluar</button></div></header>
-    <main className="admin-main" data-role={role || 'loading'}><div className="admin-heading"><div><span className="eyebrow">RUANG PENGELOLA</span><h1>Ringkasan konten</h1><p>Kelola naskah, program, dan publikasi GEKRAFS Aceh.</p></div>{(role === 'super_admin' || role === 'editor') && <button type="button" className="button button-dark" onClick={() => { setEditing(null); setCreateOpen(true); }} data-testid="button-create-content"><Plus size={17}/> Konten baru</button>}</div>
+    <main className="admin-main" data-role={role || 'loading'}><div className="admin-heading"><div><span className="eyebrow">RUANG PENGELOLA</span><h1>Ringkasan konten</h1><p>Kelola naskah, program, dan publikasi GEKRAFS Aceh.</p></div><div className="admin-heading-actions">{(role === 'super_admin' || role === 'editor') && <Link href="/admin/galeri" className="button button-outline-admin" data-testid="link-gallery-management"><Image size={16}/> Kelola galeri</Link>}{(role === 'super_admin' || role === 'editor') && <button type="button" className="button button-dark" onClick={() => { setEditing(null); setCreateOpen(true); }} data-testid="button-create-content"><Plus size={17}/> Konten baru</button>}</div></div>
       {unauthorized && <div className="notice notice-error" role="alert"><CircleAlert/> Akses ditolak. Sesi ini tidak memiliki izin untuk mengelola konten. Tidak ada perubahan yang disimpan.</div>}
       {actionError && !unauthorized && <div className="notice notice-error" role="alert"><CircleAlert size={18}/>{actionError}</div>}
       {actionMessage && <div className="notice notice-success" role="status"><Check size={18}/>{actionMessage}</div>}
@@ -570,10 +572,11 @@ function RouteTree() {
     <Route path="/berita/:slug" component={() => <DetailPage type="article"/>}/>
     <Route path="/mitra" component={() => <ListingPage type="partner"/>}/>
     <Route path="/mitra/:slug" component={() => <DetailPage type="partner"/>}/>
-    <Route path="/galeri" component={() => <ListingPage type="album"/>}/>
-    <Route path="/galeri/:slug" component={() => <DetailPage type="album"/>}/>
+    <Route path="/galeri" component={PublicGalleryPage}/>
+    <Route path="/galeri/:slug" component={PublicAlbumDetailPage}/>
     <Route path="/kontak" component={ContactPage}/>
     <Route path="/admin" component={() => <AdminGate><AdminPage/></AdminGate>}/>
+    <Route path="/admin/galeri" component={() => <AdminGate><AdminGalleryPage/></AdminGate>}/>
     <Route path="/sign-in/*?" component={SignInPage}/>
     <Route path="/sign-up/*?" component={SignUpPage}/>
     <Route component={NotFound}/>

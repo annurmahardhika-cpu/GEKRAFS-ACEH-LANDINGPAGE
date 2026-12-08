@@ -1,0 +1,180 @@
+import { Readable } from 'stream';
+import {
+  RequestUploadUrlBody,
+  RequestUploadUrlResponse,
+} from '@workspace/api-zod';
+import { Router, type IRouter, type Request, type Response } from 'express';
+import { and, eq } from 'drizzle-orm';
+import { contentItemsTable, db, galleryAlbumPhotosTable, galleryMediaTable } from '@workspace/db';
+
+import {
+  ObjectNotFoundError,
+  ObjectStorageService,
+} from '../lib/objectStorage';
+import { requireAdmin } from '../middlewares/requireAdmin';
+
+const router: IRouter = Router();
+const objectStorageService = new ObjectStorageService();
+
+/**
+ * POST /storage/uploads/request-url
+ *
+ * Request a presigned URL for file upload.
+ * The client sends JSON metadata (name, size, contentType) — NOT the file.
+ * Then uploads the file directly to the returned presigned URL.
+ * Requires auth middleware so public callers cannot mint write-capable URLs.
+ */
+router.post(
+  '/storage/uploads/request-url',
+  requireAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    if (!['super_admin', 'editor'].includes(String(res.locals.adminRole))) {
+      res.status(403).json({ error: 'Peran ini tidak dapat mengunggah media.' });
+      return;
+    }
+
+    const parsed = RequestUploadUrlBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Jenis atau ukuran foto tidak valid.' });
+      return;
+    }
+
+    try {
+      const { name, size, contentType } = parsed.data;
+      if (
+        !name.trim() ||
+        size < 1 ||
+        size > 10 * 1024 * 1024 ||
+        !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType)
+      ) {
+        res.status(400).json({ error: 'Foto harus JPG, PNG, WebP, atau GIF maksimal 10 MB.' });
+        return;
+      }
+
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath =
+        objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      res.json(
+        RequestUploadUrlResponse.parse({
+          uploadURL,
+          objectPath,
+          metadata: { name, size, contentType },
+        }),
+      );
+    } catch (error) {
+      req.log.error({ err: error }, 'Error generating upload URL');
+      res.status(500).json({ error: 'URL unggah belum dapat dibuat.' });
+    }
+  },
+);
+
+/**
+ * GET /storage/public-objects/*
+ *
+ * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.
+ * These are unconditionally public — no authentication or ACL checks.
+ * IMPORTANT: Always provide this endpoint when object storage is set up.
+ */
+router.get(
+  '/storage/public-objects/*filePath',
+  async (req: Request, res: Response) => {
+    try {
+      const raw = req.params.filePath;
+      const filePath = Array.isArray(raw) ? raw.join('/') : raw;
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        res.status(404).json({ error: 'File not found' });
+        return;
+      }
+
+      const response = await objectStorageService.downloadObject(file);
+
+      res.status(response.status);
+      response.headers.forEach((value, key) => res.setHeader(key, value));
+
+      if (response.body) {
+        const nodeStream = Readable.fromWeb(
+          response.body as ReadableStream<Uint8Array>,
+        );
+        nodeStream.pipe(res);
+      } else {
+        res.end();
+      }
+    } catch (error) {
+      req.log.error({ err: error }, 'Error serving public object');
+      res.status(500).json({ error: 'Failed to serve public object' });
+    }
+  },
+);
+
+/**
+ * GET /storage/objects/*
+ *
+ * Serve object entities from PRIVATE_OBJECT_DIR.
+ * These are served from a separate path from /public-objects and can optionally
+ * be protected with authentication or ACL checks based on the use case.
+ */
+router.get('/storage/objects/*path', async (req: Request, res: Response) => {
+  try {
+    const raw = req.params.path;
+    const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;
+    const objectPath = `/objects/${wildcardPath}`;
+    const [media] = await db
+      .select({ id: galleryMediaTable.id })
+      .from(galleryMediaTable)
+      .where(eq(galleryMediaTable.objectPath, objectPath))
+      .limit(1);
+    if (!media) {
+      res.status(404).json({ error: 'Foto tidak ditemukan.' });
+      return;
+    }
+    const [publishedPhoto] = await db
+      .select({ albumId: galleryAlbumPhotosTable.albumId })
+      .from(galleryAlbumPhotosTable)
+      .innerJoin(
+        contentItemsTable,
+        eq(galleryAlbumPhotosTable.albumId, contentItemsTable.id),
+      )
+      .where(
+        and(
+          eq(galleryAlbumPhotosTable.mediaId, media.id),
+          eq(contentItemsTable.type, 'album'),
+          eq(contentItemsTable.status, 'published'),
+        ),
+      )
+      .limit(1);
+    if (!publishedPhoto) {
+      res.status(404).json({ error: 'Foto belum diterbitkan.' });
+      return;
+    }
+    const objectFile =
+      await objectStorageService.getObjectEntityFile(objectPath);
+
+    const response = await objectStorageService.downloadObject(objectFile);
+
+    res.status(response.status);
+    response.headers.forEach((value, key) => res.setHeader(key, value));
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (response.body) {
+      const nodeStream = Readable.fromWeb(
+        response.body as ReadableStream<Uint8Array>,
+      );
+      nodeStream.pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      req.log.warn({ err: error }, 'Object not found');
+      res.status(404).json({ error: 'Object not found' });
+      return;
+    }
+    req.log.error({ err: error }, 'Error serving object');
+    res.status(500).json({ error: 'Failed to serve object' });
+  }
+});
+
+export default router;

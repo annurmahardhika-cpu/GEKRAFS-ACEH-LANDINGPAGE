@@ -16,8 +16,9 @@ import {
   UpdateAdminContentParams,
   UpdateAdminContentResponse,
 } from "@workspace/api-zod";
-import { db, contentItemsTable, contactSubmissionsTable, auditEventsTable } from "@workspace/db";
+import { db, contentItemsTable, contactSubmissionsTable, auditEventsTable, galleryAlbumsTable, galleryMediaTable } from "@workspace/db";
 import { requireAdmin, requireSuperAdmin, type AdminRole } from "../middlewares/requireAdmin";
+import { storageObjectUrl } from "../lib/media";
 
 const router: IRouter = Router();
 
@@ -42,11 +43,34 @@ router.get("/public/content", validate, async (req, res, next) => {
     const conditions = [eq(contentItemsTable.status, "published")];
     if (params.type) conditions.push(eq(contentItemsTable.type, params.type));
     const rows = await db
-      .select()
+      .select({ item: contentItemsTable, coverObjectPath: galleryMediaTable.objectPath })
       .from(contentItemsTable)
+      .leftJoin(
+        galleryAlbumsTable,
+        and(
+          eq(galleryAlbumsTable.albumId, contentItemsTable.id),
+          eq(contentItemsTable.type, "album"),
+        ),
+      )
+      .leftJoin(
+        galleryMediaTable,
+        eq(galleryAlbumsTable.coverMediaId, galleryMediaTable.id),
+      )
       .where(and(...conditions))
       .orderBy(desc(contentItemsTable.publishedAt), desc(contentItemsTable.updatedAt));
-    res.json(GetPublicContentResponse.parse(rows));
+    res.json(
+      GetPublicContentResponse.parse(
+        rows.map(({ item, coverObjectPath }) => ({
+          ...item,
+          imageUrl:
+            item.type === "album"
+              ? coverObjectPath
+                ? storageObjectUrl(coverObjectPath)
+                : null
+              : item.imageUrl,
+        })),
+      ),
+    );
   } catch (error) {
     next(error);
   }
@@ -134,15 +158,23 @@ router.post("/admin/content", requireAdmin, async (req, res, next) => {
       res.status(403).json({ error: "Penerbit hanya dapat meninjau status publikasi." });
       return;
     }
-    const [created] = await db
-      .insert(contentItemsTable)
-      .values({
-        ...input,
-        status: "draft",
-        createdBy: String(res.locals.userId),
-        updatedBy: String(res.locals.userId),
-      })
-      .returning();
+    const [created] = await db.transaction(async (tx) => {
+      const [content] = await tx
+        .insert(contentItemsTable)
+        .values({
+          ...input,
+          status: "draft",
+          createdBy: String(res.locals.userId),
+          updatedBy: String(res.locals.userId),
+        })
+        .returning();
+      if (content.type === "album") {
+        await tx
+          .insert(galleryAlbumsTable)
+          .values({ albumId: content.id, coverMediaId: null });
+      }
+      return [content];
+    });
     res.status(201).json(CreateAdminContentResponse.parse(created));
   } catch (error) {
     next(error);
