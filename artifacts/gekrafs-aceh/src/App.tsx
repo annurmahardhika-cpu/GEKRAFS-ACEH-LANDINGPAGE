@@ -125,8 +125,8 @@ function Header() {
     window.addEventListener('scroll', updateScrollState, { passive: true });
     return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
-  return <header className={`site-header${isScrolled ? ' is-scrolled' : ''}`}>
-    <div className="topline"><div className="wrap topline-inner"><span>Ruang bersama ekonomi kreatif Aceh</span><span className="topline-note">Gerakan Ekonomi Kreatif Nasional</span></div></div>
+  const isHome = location === '/';
+  return <header className={`site-header${isScrolled ? ' is-scrolled' : ''}${isHome ? ' is-home' : ''}`}>
     <div className="wrap nav-wrap">
       <Link href="/" className="brand" aria-label="GEKRAFS Aceh, beranda" data-testid="link-brand">
         <img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS Aceh" />
