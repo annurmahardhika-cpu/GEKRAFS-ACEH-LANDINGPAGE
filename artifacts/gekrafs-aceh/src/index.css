@@ -1304,6 +1304,7 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 .access-policy .access-icon { background: var(--gekrafs-primary-dark); }
 .home-cta .eyebrow,
 .home-cta h2 em { color: #edc847; }
+.home-cta h2 { color: #fff; }
 .gallery-public-hero .gallery-kicker { color: #e4c64a; }
 @media (max-width: 760px) {
   .site-header.is-home:not(.is-scrolled) .main-nav.is-open { border-color: #e1e6e0; background: #fcfbf8; }
