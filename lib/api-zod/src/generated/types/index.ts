@@ -6,6 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminAuditEvent';
+export * from './adminAuditEventAfterState';
+export * from './adminAuditEventBeforeState';
+export * from './adminAuditEventDetails';
+export * from './adminAuditEventOutcome';
+export * from './adminInvitation';
+export * from './adminInvitationInput';
+export * from './adminRole';
+export * from './adminUser';
+export * from './adminUsersResponse';
+export * from './adminUserUpdate';
 export * from './contactInput';
 export * from './contactResult';
 export * from './contactSubmission';
@@ -15,6 +26,7 @@ export * from './contentStatus';
 export * from './contentType';
 export * from './contentUpdate';
 export * from './dashboardSummary';
+export * from './getAdminAuditEventsParams';
 export * from './getAdminContentParams';
 export * from './getPublicContentParams';
 export * from './healthStatus';

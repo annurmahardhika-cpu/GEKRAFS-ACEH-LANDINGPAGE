@@ -5,6 +5,7 @@
  * API konten publik dan pengelolaan CMS GEKRAFS Aceh.
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminRole } from './adminRole';
 import type { ContentItem } from './contentItem';
 
 export interface DashboardSummary {
@@ -12,5 +13,6 @@ export interface DashboardSummary {
   activities: number;
   programs: number;
   drafts: number;
+  role: AdminRole;
   recent: ContentItem[];
 }

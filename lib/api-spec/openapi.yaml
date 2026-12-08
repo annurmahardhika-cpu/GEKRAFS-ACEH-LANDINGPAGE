@@ -134,6 +134,137 @@ paths:
                   $ref: "#/components/schemas/ContactSubmission"
         "401":
           description: Sesi admin diperlukan
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: Daftar akun dan undangan CMS
+      responses:
+        "200":
+          description: Akun serta undangan yang dapat dikelola
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersResponse"
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Perlu peran Super Admin
+  /admin/invitations:
+    post:
+      operationId: createAdminInvitation
+      tags: [admin]
+      summary: Mengirim undangan admin setelah konfirmasi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminInvitationInput"
+      responses:
+        "201":
+          description: Undangan dikirim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInvitation"
+        "400":
+          description: Data tidak valid
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Perlu peran Super Admin
+        "409":
+          description: Akun atau undangan masih aktif
+  /admin/invitations/{id}:
+    delete:
+      operationId: revokeAdminInvitation
+      tags: [admin]
+      summary: Membatalkan undangan admin
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+      responses:
+        "200":
+          description: Undangan dibatalkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInvitation"
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Perlu peran Super Admin
+        "404":
+          description: Undangan tidak ditemukan
+  /admin/users/{id}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Mengubah peran atau status akun admin
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 80
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: Akun admin diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          description: Data tidak valid atau perubahan tidak diizinkan
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Perlu peran Super Admin
+        "404":
+          description: Akun tidak ditemukan
+        "409":
+          description: Perubahan akan menghilangkan Super Admin aktif terakhir
+  /admin/audit-events:
+    get:
+      operationId: getAdminAuditEvents
+      tags: [admin]
+      summary: Daftar perubahan akses dan publikasi
+      parameters:
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Catatan audit terbaru
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminAuditEvent"
+        "401":
+          description: Sesi admin diperlukan
+        "403":
+          description: Perlu peran Super Admin
   /admin/content/{id}:
     patch:
       operationId: updateAdminContent
@@ -216,6 +347,65 @@ components:
     ContentStatus:
       type: string
       enum: [draft, review, published, archived]
+    AdminRole:
+      type: string
+      enum: [super_admin, editor, publisher]
+    AdminUser:
+      type: object
+      required: [id, emailAddress, firstName, lastName, role, banned, createdAt]
+      properties:
+        id: { type: string }
+        emailAddress: { type: ["string", "null"], format: email }
+        firstName: { type: ["string", "null"] }
+        lastName: { type: ["string", "null"] }
+        role: { oneOf: [{ $ref: "#/components/schemas/AdminRole" }, { type: "null" }] }
+        banned: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    AdminInvitation:
+      type: object
+      required: [id, emailAddress, role, status, createdAt]
+      properties:
+        id: { type: string }
+        emailAddress: { type: string, format: email }
+        role: { oneOf: [{ $ref: "#/components/schemas/AdminRole" }, { type: "null" }] }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminUsersResponse:
+      type: object
+      required: [users, invitations]
+      properties:
+        users:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUser" }
+        invitations:
+          type: array
+          items: { $ref: "#/components/schemas/AdminInvitation" }
+    AdminInvitationInput:
+      type: object
+      required: [emailAddress, role]
+      properties:
+        emailAddress: { type: string, format: email, maxLength: 254 }
+        role: { $ref: "#/components/schemas/AdminRole" }
+    AdminUserUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        role: { $ref: "#/components/schemas/AdminRole" }
+        active: { type: boolean }
+    AdminAuditEvent:
+      type: object
+      required: [id, actorUserId, action, targetType, targetId, beforeState, afterState, outcome, details, createdAt]
+      properties:
+        id: { type: integer }
+        actorUserId: { type: string }
+        action: { type: string }
+        targetType: { type: string }
+        targetId: { type: ["string", "null"] }
+        beforeState: { oneOf: [{ type: object, additionalProperties: true }, { type: "null" }] }
+        afterState: { oneOf: [{ type: object, additionalProperties: true }, { type: "null" }] }
+        outcome: { type: string, enum: [pending, success, failed] }
+        details: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
     ContentItem:
       type: object
       required: [id, type, title, slug, status, createdAt, updatedAt]
@@ -256,12 +446,13 @@ components:
         status: { $ref: "#/components/schemas/ContentStatus" }
     DashboardSummary:
       type: object
-      required: [articles, activities, programs, drafts, recent]
+      required: [articles, activities, programs, drafts, recent, role]
       properties:
         articles: { type: integer }
         activities: { type: integer }
         programs: { type: integer }
         drafts: { type: integer }
+        role: { $ref: "#/components/schemas/AdminRole" }
         recent:
           type: array
           items:

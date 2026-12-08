@@ -49,6 +49,7 @@ export const GetAdminDashboardResponse = zod.object({
   "activities": zod.int(),
   "programs": zod.int(),
   "drafts": zod.int(),
+  "role": zod.enum(['super_admin', 'editor', 'publisher']),
   "recent": zod.array(zod.object({
   "id": zod.int(),
   "type": zod.enum(['article', 'activity', 'program', 'page', 'person', 'partner', 'album']),
@@ -151,6 +152,126 @@ export const GetAdminContactSubmissionsResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 })
 export const GetAdminContactSubmissionsResponse = zod.array(GetAdminContactSubmissionsResponseItem)
+
+
+/**
+ * @summary Daftar akun dan undangan CMS
+ */
+export const GetAdminUsersResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "emailAddress": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "role": zod.union([zod.enum(['super_admin', 'editor', 'publisher']),zod.null()]),
+  "banned": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "emailAddress": zod.email(),
+  "role": zod.union([zod.enum(['super_admin', 'editor', 'publisher']),zod.null()]),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Mengirim undangan admin setelah konfirmasi
+ */
+export const createAdminInvitationBodyEmailAddressMax = 254;
+
+
+
+export const CreateAdminInvitationBody = zod.object({
+  "emailAddress": zod.email().max(createAdminInvitationBodyEmailAddressMax),
+  "role": zod.enum(['super_admin', 'editor', 'publisher'])
+})
+
+export const CreateAdminInvitationResponse = zod.object({
+  "id": zod.string(),
+  "emailAddress": zod.email(),
+  "role": zod.union([zod.enum(['super_admin', 'editor', 'publisher']),zod.null()]),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Membatalkan undangan admin
+ */
+export const revokeAdminInvitationPathIdMin = 3;
+export const revokeAdminInvitationPathIdMax = 80;
+
+
+
+export const RevokeAdminInvitationParams = zod.object({
+  "id": zod.coerce.string().min(revokeAdminInvitationPathIdMin).max(revokeAdminInvitationPathIdMax)
+})
+
+export const RevokeAdminInvitationResponse = zod.object({
+  "id": zod.string(),
+  "emailAddress": zod.email(),
+  "role": zod.union([zod.enum(['super_admin', 'editor', 'publisher']),zod.null()]),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mengubah peran atau status akun admin
+ */
+export const updateAdminUserPathIdMin = 3;
+export const updateAdminUserPathIdMax = 80;
+
+
+
+export const UpdateAdminUserParams = zod.object({
+  "id": zod.coerce.string().min(updateAdminUserPathIdMin).max(updateAdminUserPathIdMax)
+})
+
+export const UpdateAdminUserBody = zod.object({
+  "role": zod.enum(['super_admin', 'editor', 'publisher']).optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateAdminUserResponse = zod.object({
+  "id": zod.string(),
+  "emailAddress": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "role": zod.union([zod.enum(['super_admin', 'editor', 'publisher']),zod.null()]),
+  "banned": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Daftar perubahan akses dan publikasi
+ */
+export const getAdminAuditEventsQueryLimitDefault = 50;
+export const getAdminAuditEventsQueryLimitMax = 100;
+
+
+
+export const GetAdminAuditEventsQueryParams = zod.object({
+  "limit": zod.coerce.number().int().min(1).max(getAdminAuditEventsQueryLimitMax).default(getAdminAuditEventsQueryLimitDefault)
+})
+
+export const GetAdminAuditEventsResponseItem = zod.object({
+  "id": zod.int(),
+  "actorUserId": zod.string(),
+  "action": zod.string(),
+  "targetType": zod.string(),
+  "targetId": zod.string().nullable(),
+  "beforeState": zod.union([zod.record(zod.string(), zod.unknown()),zod.null()]),
+  "afterState": zod.union([zod.record(zod.string(), zod.unknown()),zod.null()]),
+  "outcome": zod.enum(['pending', 'success', 'failed']),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date()
+})
+export const GetAdminAuditEventsResponse = zod.array(GetAdminAuditEventsResponseItem)
 
 
 /**

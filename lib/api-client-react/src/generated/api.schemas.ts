@@ -32,6 +32,81 @@ export const ContentStatus = {
   archived: 'archived',
 } as const;
 
+export type AdminRole = typeof AdminRole[keyof typeof AdminRole];
+
+
+export const AdminRole = {
+  super_admin: 'super_admin',
+  editor: 'editor',
+  publisher: 'publisher',
+} as const;
+
+export interface AdminUser {
+  id: string;
+  /** @nullable */
+  emailAddress: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  role: AdminRole | null;
+  banned: boolean;
+  createdAt: string;
+}
+
+export interface AdminInvitation {
+  id: string;
+  emailAddress: string;
+  role: AdminRole | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminUsersResponse {
+  users: AdminUser[];
+  invitations: AdminInvitation[];
+}
+
+export interface AdminInvitationInput {
+  /** @maxLength 254 */
+  emailAddress: string;
+  role: AdminRole;
+}
+
+export interface AdminUserUpdate {
+  role?: AdminRole;
+  active?: boolean;
+}
+
+export type AdminAuditEventBeforeState = { [key: string]: unknown } | null;
+
+export type AdminAuditEventAfterState = { [key: string]: unknown } | null;
+
+export type AdminAuditEventOutcome = typeof AdminAuditEventOutcome[keyof typeof AdminAuditEventOutcome];
+
+
+export const AdminAuditEventOutcome = {
+  pending: 'pending',
+  success: 'success',
+  failed: 'failed',
+} as const;
+
+export type AdminAuditEventDetails = { [key: string]: unknown };
+
+export interface AdminAuditEvent {
+  id: number;
+  actorUserId: string;
+  action: string;
+  targetType: string;
+  /** @nullable */
+  targetId: string | null;
+  beforeState: AdminAuditEventBeforeState;
+  afterState: AdminAuditEventAfterState;
+  outcome: AdminAuditEventOutcome;
+  details: AdminAuditEventDetails;
+  createdAt: string;
+}
+
 export interface ContentItem {
   id: number;
   type: ContentType;
@@ -119,6 +194,7 @@ export interface DashboardSummary {
   activities: number;
   programs: number;
   drafts: number;
+  role: AdminRole;
   recent: ContentItem[];
 }
 
@@ -167,5 +243,13 @@ status?: ContentStatus;
  * @maxLength 120
  */
 search?: string;
+};
+
+export type GetAdminAuditEventsParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };
 

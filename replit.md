@@ -34,12 +34,13 @@ Website publik dan portal pengelolaan konten GEKRAFS Aceh; seluruh antarmuka pub
 - Public and CMS routes share one frontend, Express API, and PostgreSQL database.
 - Public content endpoints return published records only; all CMS endpoints require Clerk authentication and a server-side role check.
 - The initial Super Admin is identified through the `GEKRAFS_SUPER_ADMIN_EMAIL` environment variable; additional roles may be granted through Clerk public metadata.
-- Contact form submissions are stored privately and returned only to authenticated CMS users.
+- Contact form submissions are stored privately and returned only to authenticated Super Admins.
+- Editors can create and revise drafts/review submissions; Publishers manage publication status; Super Admins manage accounts, roles, and all content.
 - Example records are labeled as examples; do not present them as verified organizational information.
 
 ## Product
 
-Visitors can browse the institutional profile, organization structure, programs, activities, news, partners, gallery, and collaboration form. Authorized CMS users can create, edit, publish/review, and archive content, and read collaboration inquiries.
+Visitors can browse the institutional profile, organization structure, programs, activities, news, partners, gallery, and collaboration form. Authorized CMS users can manage content according to their role; only Super Admins can manage accounts and read collaboration inquiries.
 
 ## User preferences
 

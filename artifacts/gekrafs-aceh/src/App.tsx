@@ -7,13 +7,14 @@ import { idID } from '@clerk/localizations';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Check, CircleAlert, Clock3,
   ExternalLink, FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
+  ShieldCheck, UserRound, UserPlus, RotateCcw, History, Mail, Ban,
 } from 'lucide-react';
 import {
-  getGetAdminContentQueryKey, getGetAdminDashboardQueryKey, getGetPublicContentQueryKey,
-  useCreateAdminContent, useDeleteAdminContent, useGetAdminContent, useGetAdminDashboard,
-  useGetAdminContactSubmissions, useGetPublicContent, useHealthCheck, useSubmitContact, useUpdateAdminContent,
+  getGetAdminAuditEventsQueryKey, getGetAdminContentQueryKey, getGetAdminDashboardQueryKey, getGetAdminUsersQueryKey, getGetPublicContentQueryKey,
+  useCreateAdminContent, useCreateAdminInvitation, useDeleteAdminContent, useGetAdminAuditEvents, useGetAdminContent, useGetAdminDashboard,
+  useGetAdminUsers, useGetAdminContactSubmissions, useGetPublicContent, useHealthCheck, useRevokeAdminInvitation, useSubmitContact, useUpdateAdminContent, useUpdateAdminUser,
 } from '@workspace/api-client-react';
-import type { ContentInput, ContentItem, ContentStatus, ContentType } from '@workspace/api-client-react';
+import type { AdminRole, AdminUser, ContentInput, ContentItem, ContentStatus, ContentType } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -111,7 +112,7 @@ function Header() {
     <div className="topline"><div className="wrap topline-inner"><span>Ruang bersama ekonomi kreatif Aceh</span><span className="topline-note">Gerakan Ekonomi Kreatif Nasional</span></div></div>
     <div className="wrap nav-wrap">
       <Link href="/" className="brand" aria-label="GEKRAFS Aceh, beranda" data-testid="link-brand">
-        <img src={`${basePath}/gekrafs-aceh.png`} alt="Logo GEKRAFS Aceh" />
+        <img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS Aceh" />
         <span><strong>GEKRAFS</strong><small>ACEH</small></span>
       </Link>
       <button className="mobile-menu" type="button" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu">{menuOpen ? <X /> : <Menu />}</button>
@@ -273,6 +274,7 @@ function AdminGate({ children }: { children: ReactNode }) {
 
 function AdminPage() {
   const dashboard = useGetAdminDashboard();
+  const role = dashboard.data?.role;
   const [filter, setFilter] = useState<ContentStatus | ''>('');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -308,7 +310,9 @@ function AdminPage() {
     };
     setActionError(''); setActionMessage('');
     if (editing) {
-      update.mutate({ id: editing.id, data: { title: input.title, slug: input.slug, excerpt: input.excerpt, body: input.body, category: input.category, imageUrl: input.imageUrl, status: String(form.get('status') || editing.status) as ContentStatus } }, {
+      const contentUpdate = { title: input.title, slug: input.slug, excerpt: input.excerpt, body: input.body, category: input.category, imageUrl: input.imageUrl };
+      const statusChangeAllowed = role === 'super_admin' || role === 'editor';
+      update.mutate({ id: editing.id, data: statusChangeAllowed ? { ...contentUpdate, status: String(form.get('status') || editing.status) as ContentStatus } : contentUpdate }, {
         onSuccess: async () => { await invalidate(); setEditing(null); setActionMessage('Perubahan konten berhasil disimpan.'); },
         onError: () => setActionError('Konten gagal diperbarui. Periksa akses dan coba kembali.'),
       });
@@ -320,6 +324,7 @@ function AdminPage() {
     }
   };
   const changeStatus = (item: ContentItem, status: ContentStatus) => {
+    if (role === 'editor' && (!['draft', 'review'].includes(item.status) || !['draft', 'review'].includes(status))) return;
     setActionError(''); setActionMessage('');
     update.mutate({ id: item.id, data: { status } }, {
       onSuccess: async () => { await invalidate(); setActionMessage(`Status “${item.title}” diperbarui menjadi ${statusLabel(status)}.`); },
@@ -335,21 +340,170 @@ function AdminPage() {
     });
   };
   const stats = dashboard.data;
-  return <div className="admin-area"><header className="admin-top"><Link href="/" className="admin-logo"><img src={`${basePath}/gekrafs-aceh.png`} alt=""/> <span>GEKRAFS <small>CMS ACEH</small></span></Link><div className="admin-user"><span>{user?.firstName || user?.primaryEmailAddress?.emailAddress || 'Pengelola'}</span><button type="button" onClick={() => signOut({ redirectUrl: basePath || '/' })} className="quiet-button">Keluar</button></div></header>
-    <main className="admin-main"><div className="admin-heading"><div><span className="eyebrow">RUANG PENGELOLA</span><h1>Ringkasan konten</h1><p>Kelola naskah, program, dan publikasi GEKRAFS Aceh.</p></div><button type="button" className="button button-dark" onClick={() => { setEditing(null); setCreateOpen(true); }} data-testid="button-create-content"><Plus size={17}/> Konten baru</button></div>
+  return <div className="admin-area"><header className="admin-top"><Link href="/" className="admin-logo"><img src={`${basePath}/gekrafs-aceh.png`} alt=""/> <span>GEKRAFS <small>CMS ACEH</small></span></Link><div className="admin-user"><span>{user?.firstName || user?.primaryEmailAddress?.emailAddress || 'Pengelola'}</span><button type="button" onClick={() => { queryClient.clear(); void signOut({ redirectUrl: basePath || '/' }); }} className="quiet-button">Keluar</button></div></header>
+    <main className="admin-main" data-role={role || 'loading'}><div className="admin-heading"><div><span className="eyebrow">RUANG PENGELOLA</span><h1>Ringkasan konten</h1><p>Kelola naskah, program, dan publikasi GEKRAFS Aceh.</p></div>{(role === 'super_admin' || role === 'editor') && <button type="button" className="button button-dark" onClick={() => { setEditing(null); setCreateOpen(true); }} data-testid="button-create-content"><Plus size={17}/> Konten baru</button>}</div>
       {unauthorized && <div className="notice notice-error" role="alert"><CircleAlert/> Akses ditolak. Sesi ini tidak memiliki izin untuk mengelola konten. Tidak ada perubahan yang disimpan.</div>}
       {actionError && !unauthorized && <div className="notice notice-error" role="alert"><CircleAlert size={18}/>{actionError}</div>}
       {actionMessage && <div className="notice notice-success" role="status"><Check size={18}/>{actionMessage}</div>}
-      <PageState loading={dashboard.isLoading} error={dashboard.error}><div className="stats-grid"><Stat label="Berita terbit" value={stats?.articles ?? 0} icon={<FileText/>}/><Stat label="Aktivitas" value={stats?.activities ?? 0} icon={<Sparkles/>}/><Stat label="Program" value={stats?.programs ?? 0} icon={<Layers3/>}/><Stat label="Konsep" value={stats?.drafts ?? 0} icon={<Image/>}/></div><div className="admin-recent"><div><span className="eyebrow">TERBARU</span><h2>Aktivitas konten terkini</h2></div>{stats?.recent?.length ? <div className="recent-list">{stats.recent.slice(0, 5).map((item) => <div key={item.id}><span className="recent-icon"><FileText size={17}/></span><div><strong>{item.title}</strong><small>{typeLabel(item.type)} · {statusLabel(item.status)}</small></div><button type="button" onClick={() => setEditing(item)} aria-label={`Sunting ${item.title}`} data-testid={`button-edit-recent-${item.id}`}>Sunting <ArrowUpRight size={15}/></button></div>)}</div> : <div className="notice">Belum ada aktivitas konten.</div>}</div></PageState>
-      <ContactInbox/>
+      <PageState loading={dashboard.isLoading} error={dashboard.error}>
+        <div className="stats-grid">
+          <Stat label="Berita terbit" value={stats?.articles ?? 0} icon={<FileText/>}/>
+          <Stat label="Aktivitas" value={stats?.activities ?? 0} icon={<Sparkles/>}/>
+          <Stat label="Program" value={stats?.programs ?? 0} icon={<Layers3/>}/>
+          <Stat label="Konsep" value={stats?.drafts ?? 0} icon={<Image/>}/>
+        </div>
+        <div className="admin-recent">
+          <div><span className="eyebrow">TERBARU</span><h2>Aktivitas konten terkini</h2></div>
+          {stats?.recent?.length ? <div className="recent-list">{stats.recent.slice(0, 5).map((item) => <div key={item.id}>
+            <span className="recent-icon"><FileText size={17}/></span>
+            <div><strong>{item.title}</strong><small>{typeLabel(item.type)} · {statusLabel(item.status)}</small></div>
+            {(role === 'super_admin' || (role === 'editor' && item.status !== 'archived')) && <button type="button" onClick={() => setEditing(item)} aria-label={`Sunting ${item.title}`} data-testid={`button-edit-recent-${item.id}`}>Sunting <ArrowUpRight size={15}/></button>}
+          </div>)}</div> : <div className="notice">Belum ada aktivitas konten.</div>}
+        </div>
+      </PageState>
+      {role === 'super_admin' && <ContactInbox/>}
+      {role === 'super_admin' && <AdminAccessPanel currentUserId={user?.id}/>}
       <section className="admin-content"><div className="admin-section-title"><div><span className="eyebrow">PERPUSTAKAAN CMS</span><h2>Semua konten</h2></div><button type="button" className="refresh-button" onClick={() => { content.refetch(); dashboard.refetch(); }} data-testid="button-refresh-content">Muat ulang</button></div><div className="content-filters"><label className="search-field"><span className="sr-only">Cari konten</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul konten..." data-testid="input-search-content"/></label><label><span className="sr-only">Saring status</span><select value={filter} onChange={(event) => setFilter(event.target.value as ContentStatus | '')} data-testid="select-content-status"><option value="">Semua status</option><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option><option value="published">Terbit</option><option value="archived">Diarsipkan</option></select></label></div>
         {content.error && <PageState error={content.error}/>}
         {content.isLoading && <PageState loading/>}
         {content.data && content.data.length === 0 && <PageState empty/>}
-        {content.data && content.data.length > 0 && <div className="table-wrap"><table className="cms-table"><thead><tr><th>Judul</th><th>Jenis</th><th>Status</th><th>Diperbarui</th><th><span className="sr-only">Aksi</span></th></tr></thead><tbody>{content.data.map((item) => <tr key={item.id} data-testid={`row-content-${item.id}`}><td><strong>{item.title}</strong><small>/{item.slug}</small></td><td>{typeLabel(item.type)}</td><td><span className={`status-badge status-${item.status}`}>{statusLabel(item.status)}</span></td><td>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('id-ID') : '—'}</td><td><div className="row-actions"><button type="button" onClick={() => setEditing(item)} data-testid={`button-edit-content-${item.id}`}>Sunting</button><select aria-label={`Ubah status ${item.title}`} value={item.status} onChange={(event) => changeStatus(item, event.target.value as ContentStatus)} data-testid={`select-status-${item.id}`}><option value="draft">Konsep</option><option value="review">Tinjauan</option><option value="published">Terbitkan</option><option value="archived">Arsipkan</option></select><button type="button" className="archive-action" onClick={() => doArchive(item)} data-testid={`button-archive-content-${item.id}`}>Arsip</button></div></td></tr>)}</tbody></table></div>}</section>
+        {content.data && content.data.length > 0 && (
+          <div className="table-wrap">
+            <table className="cms-table">
+              <thead><tr><th>Judul</th><th>Jenis</th><th>Status</th><th>Diperbarui</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+              <tbody>{content.data.map((item) => {
+                const canEdit = role === 'super_admin' || (role === 'editor' && item.status !== 'archived');
+                const canManageStatus = role === 'super_admin' ||
+                  (role === 'publisher' && item.status !== 'archived') ||
+                  (role === 'editor' && ['draft', 'review'].includes(item.status));
+                return <tr key={item.id} data-testid={`row-content-${item.id}`}>
+                  <td><strong>{item.title}</strong><small>/{item.slug}</small></td>
+                  <td>{typeLabel(item.type)}</td>
+                  <td><span className={`status-badge status-${item.status}`}>{statusLabel(item.status)}</span></td>
+                  <td>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('id-ID') : '—'}</td>
+                  <td><div className="row-actions">
+                    {canEdit && <button type="button" onClick={() => setEditing(item)} data-testid={`button-edit-content-${item.id}`}>Sunting</button>}
+                    {canManageStatus && <select aria-label={`Ubah status ${item.title}`} value={item.status} onChange={(event) => changeStatus(item, event.target.value as ContentStatus)} data-testid={`select-status-${item.id}`}>
+                      <option value={item.status}>{statusLabel(item.status)}</option>
+                      {role === 'editor' ? <>
+                        {item.status !== 'draft' && <option value="draft">Konsep</option>}
+                        {item.status !== 'review' && <option value="review">Dalam tinjauan</option>}
+                      </> : <>
+                        {item.status !== 'draft' && <option value="draft">Konsep</option>}
+                        {item.status !== 'review' && <option value="review">Dalam tinjauan</option>}
+                        {item.status !== 'published' && <option value="published">Terbitkan</option>}
+                        {role === 'super_admin' && item.status !== 'archived' && <option value="archived">Arsipkan</option>}
+                      </>}
+                    </select>}
+                    {role === 'super_admin' && <button type="button" className="archive-action" onClick={() => doArchive(item)} data-testid={`button-archive-content-${item.id}`}>Arsip</button>}
+                  </div></td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </main>
-    {(createOpen || editing) && <ContentDialog item={editing} busy={create.isPending || update.isPending} onClose={() => { setCreateOpen(false); setEditing(null); }} onSubmit={save}/>}
+    {(createOpen || editing) && <ContentDialog item={editing} role={role} busy={create.isPending || update.isPending} onClose={() => { setCreateOpen(false); setEditing(null); }} onSubmit={save}/>}
   </div>;
+}
+
+function AdminAccessPanel({ currentUserId }: { currentUserId?: string }) {
+  const queryClient = useQueryClient();
+  const usersQuery = useGetAdminUsers();
+  const auditQuery = useGetAdminAuditEvents({ limit: 50 });
+  const createInvitation = useCreateAdminInvitation();
+  const updateUser = useUpdateAdminUser();
+  const revokeInvitation = useRevokeAdminInvitation();
+  const [emailAddress, setEmailAddress] = useState('');
+  const [inviteRole, setInviteRole] = useState<AdminRole>('editor');
+  const [confirmation, setConfirmation] = useState<{ email: string; role: AdminRole } | null>(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const invalidateAccess = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetAdminUsersQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetAdminAuditEventsQueryKey({ limit: 50 }) }),
+    ]);
+  };
+  const roleText = (role: AdminRole | null) => role === 'super_admin' ? 'Super Admin' : role === 'publisher' ? 'Publisher' : role === 'editor' ? 'Editor' : 'Belum diberi akses';
+  const auditActionText = (action: string) => {
+    const key = action.toLowerCase().replace(/[_:.-]+/g, ' ');
+    if (key.includes('invitation') || key.includes('invite')) return key.includes('revoke') || key.includes('cancel') ? 'Undangan dibatalkan' : 'Undangan dibuat';
+    if (key.includes('role')) return 'Peran akun diubah';
+    if (key.includes('deactiv') || key.includes('ban')) return 'Akun dinonaktifkan';
+    if (key.includes('activ')) return 'Akun diaktifkan kembali';
+    if (key.includes('publish') || key.includes('status')) return 'Status publikasi diubah';
+    if (key.includes('content')) return 'Konten diperbarui';
+    return 'Perubahan administratif';
+  };
+  const updateRole = (account: AdminUser, nextRole: AdminRole) => {
+    if (account.role === nextRole || !window.confirm(`Ubah peran ${account.emailAddress || account.id} menjadi ${roleText(nextRole)}? Perubahan ini memengaruhi akses CMS akun tersebut.`)) return;
+    setError(''); setNotice('');
+    updateUser.mutate({ id: account.id, data: { role: nextRole } }, {
+      onSuccess: async () => { await invalidateAccess(); setNotice(`Peran ${account.emailAddress || account.id} diperbarui menjadi ${roleText(nextRole)}.`); },
+      onError: () => setError('Peran belum berhasil diperbarui. Periksa akses dan coba kembali.'),
+    });
+  };
+  const toggleAccount = (account: AdminUser) => {
+    const nextActive = account.banned;
+    const action = nextActive ? 'aktifkan kembali' : 'nonaktifkan';
+    if (!window.confirm(`${action[0].toUpperCase()}${action.slice(1)} akses ${account.emailAddress || account.id}? ${nextActive ? 'Akun akan dapat masuk kembali.' : 'Akun tidak dapat masuk ke CMS selama dinonaktifkan.'}`)) return;
+    setError(''); setNotice('');
+    updateUser.mutate({ id: account.id, data: { active: nextActive } }, {
+      onSuccess: async () => { await invalidateAccess(); setNotice(`Akses ${account.emailAddress || account.id} berhasil ${nextActive ? 'diaktifkan kembali' : 'dinonaktifkan'}.`); },
+      onError: () => setError('Status akses belum berhasil diubah. Periksa akses dan coba kembali.'),
+    });
+  };
+  const sendInvitation = () => {
+    if (!confirmation) return;
+    setError(''); setNotice('');
+    createInvitation.mutate({ data: { emailAddress: confirmation.email, role: confirmation.role } }, {
+      onSuccess: async () => { const invited = confirmation.email; setConfirmation(null); setEmailAddress(''); await invalidateAccess(); setNotice(`Undangan untuk ${invited} berhasil dikirim.`); },
+      onError: () => setError('Undangan gagal dikirim. Tidak ada perubahan akses yang diterapkan. Periksa alamat email dan coba kembali.'),
+    });
+  };
+  const revoke = (invitationId: string, address: string) => {
+    if (!window.confirm(`Batalkan undangan untuk ${address}? Penerima tidak lagi dapat menggunakan tautan undangan tersebut.`)) return;
+    setError(''); setNotice('');
+    revokeInvitation.mutate({ id: invitationId }, {
+      onSuccess: async () => { await invalidateAccess(); setNotice(`Undangan untuk ${address} berhasil dibatalkan.`); },
+      onError: () => setError('Undangan belum berhasil dibatalkan. Periksa akses dan coba kembali.'),
+    });
+  };
+  const users = usersQuery.data?.users ?? [];
+  const invitations = usersQuery.data?.invitations ?? [];
+  return <section className="admin-content access-panel" aria-labelledby="access-title" data-testid="panel-admin-access">
+    <div className="admin-section-title access-title"><div><span className="eyebrow">TATA KELOLA AKUN</span><h2 id="access-title">Akses & jejak audit</h2><p>Kelola siapa yang dapat menyunting dan menerbitkan informasi resmi.</p></div><button type="button" className="refresh-button" onClick={() => { usersQuery.refetch(); auditQuery.refetch(); }} data-testid="button-refresh-access"><RotateCcw size={14}/> Muat ulang</button></div>
+    {error && <div className="access-feedback access-error" role="alert" data-testid="status-access-error"><CircleAlert size={17}/>{error}</div>}
+    {notice && <div className="access-feedback access-success" role="status" data-testid="status-access-success"><Check size={17}/>{notice}</div>}
+    <div className="access-grid">
+      <div className="access-card">
+        <div className="access-card-heading"><div><span className="access-icon"><UserPlus size={17}/></span><div><h3>Undang pengelola</h3><p>Undangan dikirim melalui email setelah konfirmasi.</p></div></div></div>
+        <form className="invite-form" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; if (!form.checkValidity()) { form.reportValidity(); return; } setError(''); setNotice(''); setConfirmation({ email: emailAddress.trim(), role: inviteRole }); }}>
+          <label htmlFor="admin-invite-email">Alamat email</label><input id="admin-invite-email" type="email" required maxLength={254} value={emailAddress} onChange={(event) => setEmailAddress(event.target.value)} placeholder="nama@organisasi.id" data-testid="input-admin-invite-email"/>
+          <label htmlFor="admin-invite-role">Peran awal</label><select id="admin-invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as AdminRole)} data-testid="select-admin-invite-role"><option value="editor">Editor — menyusun dan meninjau draf</option><option value="publisher">Publisher — mengatur status publikasi</option><option value="super_admin">Super Admin — akses penuh</option></select>
+          <button className="button button-dark" type="submit" disabled={!emailAddress.trim() || createInvitation.isPending} data-testid="button-prepare-invitation"><Mail size={15}/> Tinjau undangan</button>
+        </form>
+      </div>
+      <div className="access-card access-policy">
+        <span className="access-icon"><ShieldCheck size={18}/></span><div><h3>Prinsip akses</h3><p><strong>Editor</strong> membuat dan menyunting konten, lalu memindahkannya antara konsep dan tinjauan.</p><p><strong>Publisher</strong> hanya mengubah status publikasi.</p><p><strong>Super Admin</strong> mengelola akun serta seluruh fungsi CMS.</p></div>
+      </div>
+    </div>
+    <div className="access-list-section">
+      <div className="access-subheading"><div><UserRound size={17}/><h3>Akun terdaftar</h3></div><span data-testid="text-admin-user-count">{users.length} akun</span></div>
+      {usersQuery.isLoading ? <div className="access-skeleton" aria-label="Memuat daftar akun"><i/><i/><i/></div> : usersQuery.error ? <div className="access-inline-error" role="alert"><span>Akun belum dapat dimuat.</span><button type="button" onClick={() => usersQuery.refetch()} data-testid="button-retry-admin-users">Coba lagi</button></div> : users.length === 0 ? <div className="access-empty" data-testid="state-empty-admin-users"><UserRound size={19}/><span><strong>Belum ada akun pengelola</strong><small>Akun akan muncul di sini setelah undangan diterima.</small></span></div> : <div className="table-wrap access-table-wrap"><table className="access-table"><thead><tr><th>Akun</th><th>Peran</th><th>Status</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>{users.map((account) => { const isSelf = account.id === currentUserId; return <tr key={account.id} data-testid={`row-admin-user-${account.id}`}><td><strong>{[account.firstName, account.lastName].filter(Boolean).join(' ') || 'Nama belum tersedia'}{isSelf && <span className="self-account-tag"> · akun Anda</span>}</strong><small>{account.emailAddress || account.id}</small></td><td><select aria-label={`Ubah peran ${account.emailAddress || account.id}`} value={account.role || 'none'} disabled={updateUser.isPending || isSelf} onChange={(event) => { if (event.target.value !== 'none') updateRole(account, event.target.value as AdminRole); }} data-testid={`select-admin-role-${account.id}`}>{!account.role && <option value="none" disabled>Belum diberi akses</option>}<option value="editor">Editor</option><option value="publisher">Publisher</option><option value="super_admin">Super Admin</option></select></td><td><span className={`account-state ${account.banned ? 'is-inactive' : 'is-active'}`} data-testid={`status-admin-user-${account.id}`}><i/>{account.banned ? 'Nonaktif' : 'Aktif'}</span></td><td>{account.createdAt ? new Date(account.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' }) : '—'}</td><td><button type="button" className={account.banned ? 'access-action' : 'access-action danger'} onClick={() => toggleAccount(account)} disabled={updateUser.isPending || isSelf} data-testid={`button-toggle-admin-user-${account.id}`}>{account.banned ? <><RotateCcw size={14}/> Aktifkan</> : <><Ban size={14}/> Nonaktifkan</>}</button></td></tr>;})}</tbody></table></div>}
+    </div>
+    <div className="access-list-section invitation-list">
+      <div className="access-subheading"><div><Mail size={16}/><h3>Undangan tertunda</h3></div><span data-testid="text-admin-invitation-count">{invitations.filter((item) => item.status === 'pending').length} menunggu</span></div>
+      {usersQuery.isLoading ? <div className="access-skeleton short" aria-label="Memuat undangan"><i/><i/></div> : usersQuery.error ? <div className="access-muted">Undangan belum dapat dimuat.</div> : invitations.filter((item) => item.status === 'pending').length === 0 ? <div className="access-empty compact" data-testid="state-empty-admin-invitations"><Mail size={18}/><span><strong>Tidak ada undangan tertunda</strong><small>Undangan aktif akan muncul di bagian ini.</small></span></div> : <div className="invitation-list-items">{invitations.filter((item) => item.status === 'pending').map((invitation) => <article key={invitation.id} className="invitation-row" data-testid={`row-admin-invitation-${invitation.id}`}><div><strong>{invitation.emailAddress}</strong><small>{roleText(invitation.role)} · dibuat {new Date(invitation.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</small></div><span className="pending-tag">Menunggu</span><button type="button" className="access-action danger" onClick={() => revoke(invitation.id, invitation.emailAddress)} disabled={revokeInvitation.isPending} data-testid={`button-revoke-invitation-${invitation.id}`}><X size={14}/> Batalkan undangan</button></article>)}</div>}
+    </div>
+    <div className="access-list-section audit-section">
+      <div className="access-subheading"><div><History size={17}/><h3>Jejak akses & publikasi</h3></div><span>50 peristiwa terbaru</span></div>
+      {auditQuery.isLoading ? <div className="access-skeleton" aria-label="Memuat jejak audit"><i/><i/><i/></div> : auditQuery.error ? <div className="access-inline-error" role="alert"><span>Jejak audit belum dapat dimuat.</span><button type="button" onClick={() => auditQuery.refetch()} data-testid="button-retry-admin-audit">Coba lagi</button></div> : auditQuery.data?.length ? <div className="audit-list">{auditQuery.data.map((event) => <article className="audit-event" key={event.id} data-testid={`row-admin-audit-${event.id}`}><span className={`audit-outcome outcome-${event.outcome}`}><i/></span><div className="audit-event-main"><div className="audit-event-top"><strong>{auditActionText(event.action)}</strong><time>{new Date(event.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time></div><p>{event.targetType}{event.targetId ? ` · ${event.targetId}` : ''} <span>oleh {event.actorUserId}</span></p>{(Object.keys(event.details || {}).length > 0 || event.beforeState || event.afterState) && <details><summary data-testid={`button-audit-details-${event.id}`}>Lihat rincian</summary><pre>{JSON.stringify({ sebelum: event.beforeState, sesudah: event.afterState, rincian: event.details }, null, 2)}</pre></details>}</div><span className={`audit-result result-${event.outcome}`}>{event.outcome === 'success' ? 'Berhasil' : event.outcome === 'failed' ? 'Gagal' : 'Menunggu'}</span></article>)}</div> : <div className="access-empty" data-testid="state-empty-admin-audit"><History size={19}/><span><strong>Belum ada peristiwa audit</strong><small>Perubahan akses dan publikasi akan tercatat di sini.</small></span></div>}
+    </div>
+    {confirmation && <div className="dialog-scrim invite-confirm-scrim" role="presentation"><section className="content-dialog invite-confirm" role="alertdialog" aria-modal="true" aria-labelledby="invite-confirm-title"><div className="dialog-heading"><div><span className="eyebrow">KONFIRMASI PENGIRIMAN</span><h2 id="invite-confirm-title">Periksa undangan</h2></div><button type="button" className="icon-button" aria-label="Tutup konfirmasi" onClick={() => setConfirmation(null)} disabled={createInvitation.isPending} data-testid="button-close-invitation-confirm"><X/></button></div><p>Undangan akan dikirim melalui email dan memberikan akses CMS dengan rincian berikut:</p><dl><div><dt>Penerima</dt><dd data-testid="text-confirm-invite-email">{confirmation.email}</dd></div><div><dt>Peran</dt><dd data-testid="text-confirm-invite-role">{roleText(confirmation.role)}</dd></div></dl><div className="invite-warning"><CircleAlert size={17}/><span>Pastikan alamat penerima dan peran sudah benar. Tindakan ini akan mengirim email undangan.</span></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setConfirmation(null)} disabled={createInvitation.isPending} data-testid="button-cancel-invitation">Kembali</button><button type="button" className="button button-dark" onClick={sendInvitation} disabled={createInvitation.isPending} data-testid="button-confirm-invitation">{createInvitation.isPending ? 'Mengirim undangan…' : 'Konfirmasi & kirim'}</button></div></section></div>}
+  </section>;
 }
 
 function Stat({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
@@ -364,7 +518,8 @@ function ContactInbox() {
   </section>;
 }
 
-function ContentDialog({ item, busy, onClose, onSubmit }: { item: ContentItem | null; busy: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+function ContentDialog({ item, role, busy, onClose, onSubmit }: { item: ContentItem | null; role?: AdminRole; busy: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+  const editorSubmittingPublished = role === 'editor' && item?.status === 'published';
   return <div className="dialog-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="content-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">{item ? 'SUNTING KONTEN' : 'KONTEN BARU'}</span><h2 id="dialog-title">{item ? 'Perbarui konten' : 'Buat konsep konten'}</h2></div><button type="button" className="icon-button" aria-label="Tutup dialog" onClick={onClose}><X/></button></div>
@@ -377,7 +532,8 @@ function ContentDialog({ item, busy, onClose, onSubmit }: { item: ContentItem | 
           <label className="span-two">Ringkasan<textarea name="excerpt" maxLength={400} rows={3} defaultValue={item?.excerpt || ''}/></label>
           <label className="span-two">Isi konten<textarea name="body" rows={6} defaultValue={item?.body || ''}/></label>
           <label className="span-two">URL gambar<input name="imageUrl" type="url" maxLength={2000} defaultValue={item?.imageUrl || ''} placeholder="https://..."/></label>
-          {item && <label>Status<select name="status" defaultValue={item.status}><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option><option value="published">Terbit</option><option value="archived">Diarsipkan</option></select></label>}
+          {item && role !== 'publisher' && (role === 'super_admin' || (role === 'editor' && item.status !== 'archived')) && <label>Status<select name="status" defaultValue={editorSubmittingPublished ? 'review' : item.status}><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option>{role === 'super_admin' && <><option value="published">Terbit</option><option value="archived">Diarsipkan</option></>}</select></label>}
+          {editorSubmittingPublished && <p className="editor-submit-warning" role="note">Konten yang sedang terbit akan ditarik sementara dari situs saat Anda mengirim perubahan untuk ditinjau.</p>}
         </div>
         <div className="dialog-actions"><button type="button" className="quiet-button" onClick={onClose}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-content">{busy ? 'Menyimpan...' : item ? 'Simpan perubahan' : 'Simpan sebagai konsep'}</button></div>
       </form>

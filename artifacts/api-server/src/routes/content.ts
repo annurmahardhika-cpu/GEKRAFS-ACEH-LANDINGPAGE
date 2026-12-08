@@ -16,8 +16,8 @@ import {
   UpdateAdminContentParams,
   UpdateAdminContentResponse,
 } from "@workspace/api-zod";
-import { db, contentItemsTable, contactSubmissionsTable } from "@workspace/db";
-import { requireAdmin, type AdminRole } from "../middlewares/requireAdmin";
+import { db, contentItemsTable, contactSubmissionsTable, auditEventsTable } from "@workspace/db";
+import { requireAdmin, requireSuperAdmin, type AdminRole } from "../middlewares/requireAdmin";
 
 const router: IRouter = Router();
 
@@ -82,6 +82,7 @@ router.get("/admin/dashboard", requireAdmin, async (_req, res, next) => {
           .filter((row) => row.status === "draft" || row.status === "review")
           .reduce((total, row) => total + Number(row.total), 0),
         recent,
+        role: res.locals.adminRole,
       }),
     );
   } catch (error) {
@@ -89,7 +90,7 @@ router.get("/admin/dashboard", requireAdmin, async (_req, res, next) => {
   }
 });
 
-router.get("/admin/contact-submissions", requireAdmin, async (_req, res, next) => {
+router.get("/admin/contact-submissions", requireAdmin, requireSuperAdmin, async (_req, res, next) => {
   try {
     const rows = await db
       .select()
@@ -154,33 +155,70 @@ router.patch("/admin/content/:id", requireAdmin, async (req, res, next) => {
     const updates = UpdateAdminContentBody.parse(req.body);
     const role = res.locals.adminRole as AdminRole;
     const keys = Object.keys(updates);
+    const [current] = await db
+      .select()
+      .from(contentItemsTable)
+      .where(eq(contentItemsTable.id, id));
+    if (!current) {
+      res.status(404).json({ error: "Konten tidak ditemukan." });
+      return;
+    }
 
     if (
       role === "publisher" &&
       (keys.some((key) => key !== "status") ||
-        !["draft", "review", "published"].includes(updates.status ?? ""))
+        !["draft", "review", "published"].includes(updates.status ?? "") ||
+        current.status === "archived")
     ) {
       res.status(403).json({ error: "Penerbit hanya dapat mengubah status publikasi." });
       return;
     }
     if (
       role === "editor" &&
-      (updates.status === "published" || updates.status === "archived")
+      (current.status === "archived" ||
+        updates.status === "published" ||
+        updates.status === "archived" ||
+        (current.status === "published" &&
+          (keys.some((key) => key !== "status") || updates.status !== undefined) &&
+          updates.status !== "review"))
     ) {
-      res.status(403).json({ error: "Konten harus ditinjau penerbit sebelum diterbitkan." });
+      res.status(403).json({
+        error: "Editor hanya dapat menyunting konsep dan tinjauan. Konten terbit harus dikirim ke tinjauan.",
+      });
       return;
     }
 
-    const [updated] = await db
-      .update(contentItemsTable)
-      .set({
-        ...updates,
-        updatedBy: String(res.locals.userId),
-        updatedAt: new Date(),
-        ...(updates.status === "published" ? { publishedAt: new Date() } : {}),
-      })
-      .where(eq(contentItemsTable.id, id))
-      .returning();
+    const updated = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(contentItemsTable)
+        .where(eq(contentItemsTable.id, id));
+      if (!current) return null;
+
+      const [next] = await tx
+        .update(contentItemsTable)
+        .set({
+          ...updates,
+          updatedBy: String(res.locals.userId),
+          updatedAt: new Date(),
+          ...(updates.status === "published" ? { publishedAt: new Date() } : {}),
+        })
+        .where(eq(contentItemsTable.id, id))
+        .returning();
+      if (next && updates.status && current.status !== next.status) {
+        await tx.insert(auditEventsTable).values({
+          actorUserId: String(res.locals.userId),
+          action: "content.status.change",
+          targetType: "content",
+          targetId: String(id),
+          beforeState: { title: current.title, status: current.status },
+          afterState: { title: next.title, status: next.status },
+          outcome: "success",
+          details: { type: next.type },
+        });
+      }
+      return next ?? null;
+    });
     if (!updated) {
       res.status(404).json({ error: "Konten tidak ditemukan." });
       return;
@@ -199,11 +237,31 @@ router.delete("/admin/content/:id", requireAdmin, async (req, res, next) => {
       res.status(403).json({ error: "Hanya Super Admin yang dapat mengarsipkan konten." });
       return;
     }
-    const [archived] = await db
-      .update(contentItemsTable)
-      .set({ status: "archived", updatedBy: String(res.locals.userId), updatedAt: new Date() })
-      .where(eq(contentItemsTable.id, id))
-      .returning({ id: contentItemsTable.id });
+    const archived = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(contentItemsTable)
+        .where(eq(contentItemsTable.id, id));
+      if (!current) return null;
+      const [next] = await tx
+        .update(contentItemsTable)
+        .set({ status: "archived", updatedBy: String(res.locals.userId), updatedAt: new Date() })
+        .where(eq(contentItemsTable.id, id))
+        .returning({ id: contentItemsTable.id });
+      if (next && current.status !== "archived") {
+        await tx.insert(auditEventsTable).values({
+          actorUserId: String(res.locals.userId),
+          action: "content.status.change",
+          targetType: "content",
+          targetId: String(id),
+          beforeState: { title: current.title, status: current.status },
+          afterState: { title: current.title, status: "archived" },
+          outcome: "success",
+          details: { type: current.type },
+        });
+      }
+      return next ?? null;
+    });
     if (!archived) {
       res.status(404).json({ error: "Konten tidak ditemukan." });
       return;
