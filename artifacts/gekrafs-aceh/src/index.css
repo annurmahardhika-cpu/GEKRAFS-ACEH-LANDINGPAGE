@@ -90,15 +90,15 @@
   --sidebar: 42 33% 97%;
   --sidebar-foreground: 197 35% 15%;
   --sidebar-border: 188 20% 86%;
-  --sidebar-primary: 193 91% 34%;
+  --sidebar-primary: 209 89% 33%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 187 38% 92%;
   --sidebar-accent-foreground: 197 35% 15%;
-  --sidebar-ring: 193 91% 34%;
+  --sidebar-ring: 209 89% 33%;
   --popover: 0 0% 100%;
   --popover-foreground: 197 35% 15%;
   --popover-border: 188 20% 86%;
-  --primary: 193 91% 34%;
+  --primary: 209 89% 33%;
   --primary-foreground: 0 0% 100%;
   --secondary: 187 38% 92%;
   --secondary-foreground: 197 35% 15%;
@@ -109,8 +109,8 @@
   --destructive: 0 70% 45%;
   --destructive-foreground: 0 0% 100%;
   --input: 188 20% 84%;
-  --ring: 193 91% 34%;
-  --chart-1: 193 91% 34%;
+  --ring: 209 89% 33%;
+  --chart-1: 209 89% 33%;
   --chart-2: 44 92% 54%;
   --chart-3: 165 48% 42%;
   --chart-4: 25 73% 55%;
@@ -212,16 +212,16 @@
   --sidebar: 198 30% 10%;
   --sidebar-foreground: 42 24% 94%;
   --sidebar-border: 197 18% 25%;
-  --sidebar-primary: 190 84% 48%;
-  --sidebar-primary-foreground: 198 30% 10%;
+  --sidebar-primary: 209 89% 46%;
+  --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 197 20% 20%;
   --sidebar-accent-foreground: 42 24% 94%;
-  --sidebar-ring: 190 84% 48%;
+  --sidebar-ring: 209 89% 46%;
   --popover: 198 28% 13%;
   --popover-foreground: 42 24% 94%;
   --popover-border: 197 18% 25%;
-  --primary: 190 84% 48%;
-  --primary-foreground: 198 30% 10%;
+  --primary: 209 89% 46%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 197 20% 20%;
   --secondary-foreground: 42 24% 94%;
   --muted: 197 20% 20%;
@@ -233,8 +233,8 @@
 
   /* Used as the border around inputs. Dark mode: Should be a border that is light enough to have high contrast when rendered on a --card background. More contrast than standard --border */
   --input: 197 18% 28%;
-  --ring: 190 84% 48%;
-  --chart-1: 190 84% 48%;
+  --ring: 209 89% 46%;
+  --chart-1: 209 89% 46%;
   --chart-2: 44 92% 54%;
   --chart-3: 165 48% 52%;
   --chart-4: 25 73% 62%;
@@ -383,7 +383,17 @@
 }
 
 /* GEKRAFS Aceh editorial site */
-:root { --site-header-height: 80px; font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; color: #16323a; background: #faf9f5; }
+:root {
+  --site-header-height: 80px;
+  --gekrafs-primary: #09569e;
+  --gekrafs-primary-hover: #07477f;
+  --gekrafs-primary-dark: #073a68;
+  --gekrafs-primary-soft: #eaf2fb;
+  --gekrafs-primary-border: #c4d7ea;
+  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  color: #16323a;
+  background: #faf9f5;
+}
 * { box-sizing: border-box; }
 body { margin: 0; background: #faf9f5; color: #16323a; }
 a { color: inherit; text-decoration: none; }
@@ -420,8 +430,6 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 .site-header.is-home:not(.is-scrolled) .nav-cta { border-color: rgba(255,255,255,.4); color: #fff; }
 .site-header.is-home:not(.is-scrolled) .nav-cta:hover { background: rgba(255,255,255,.12); }
 .site-header.is-home:not(.is-scrolled) .mobile-menu { color: #fff; }
-.site-header.is-home:not(.is-scrolled) .main-nav.is-open { border-color: #e1e6e0; background: #fcfbf8; }
-.site-header.is-home:not(.is-scrolled) .main-nav.is-open a { color: #455b5f; }
 .hero { position: relative; overflow: hidden; min-height: 555px; background: #0c3944; color: #fff; }
 .hero::before { position: absolute; content: ""; width: 560px; height: 560px; top: -250px; right: -150px; border: 1px solid rgba(211,237,233,.15); border-radius: 50%; }
 .hero::after { position: absolute; content: ""; width: 470px; height: 470px; bottom: -345px; left: -70px; border: 1px solid rgba(211,237,233,.16); border-radius: 50%; }
@@ -1182,4 +1190,122 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 460px) {
   .person-grid { grid-template-columns: 1fr; }
+}
+
+/* GEKRAFS primary brand color */
+.skip-link,
+.button-dark,
+.about-marker,
+.home-cta,
+.gallery-public-hero,
+.gallery-primary-btn { background: var(--gekrafs-primary); }
+.hero { background: var(--gekrafs-primary); }
+.button-dark:hover,
+.gallery-primary-btn:hover { background: var(--gekrafs-primary-hover); }
+.site-footer,
+.gallery-public-footer { background: var(--gekrafs-primary-dark); }
+.image-placeholder { background: linear-gradient(135deg, var(--gekrafs-primary-dark), var(--gekrafs-primary)); }
+.gallery-image-placeholder { background: linear-gradient(135deg, var(--gekrafs-primary-dark), var(--gekrafs-primary)); }
+.brand small,
+.main-nav a:hover,
+.main-nav a.active,
+.nav-cta,
+.eyebrow,
+.intro-band h2 em,
+.section-heading h2 em,
+.prose h2 em,
+.values-grid h2 em,
+.contact-copy h2 em,
+.round-link,
+.text-link,
+.pillar > svg,
+.card-category,
+.editable-callout,
+.value-list b,
+.org-level,
+.leadership-avatar,
+.admin-term-heading p span,
+.division-card svg,
+.back-link,
+.contact-icon,
+.admin-logo small,
+.stat-card > span,
+.quiet-button:hover,
+.recent-icon,
+.recent-list button,
+.row-actions button,
+.refresh-button,
+.admin-row-actions button,
+.admin-members-heading button,
+.text-button,
+.gallery-brand small,
+.gallery-public-nav nav a:hover,
+.gallery-public-nav nav a.current,
+.gallery-official svg,
+.gallery-kicker,
+.public-album-copy > span,
+.gallery-empty > svg,
+.gallery-empty > a,
+.gallery-public-note svg,
+.gallery-back,
+.gallery-state > svg,
+.gallery-admin-back,
+.gallery-public-link,
+.gallery-tabs button[aria-selected="true"],
+.gallery-secondary-btn,
+.admin-album-card-copy > span,
+.admin-album-card-copy small,
+.media-card-actions button,
+.media-card-actions a,
+.gallery-role-denied > svg,
+.gallery-role-denied a,
+.person-placeholder,
+.person-preview-card > span,
+.access-icon,
+.access-subheading > div,
+.access-action,
+.access-inline-error button,
+.inbox-heading a,
+.sign-in-notice a { color: var(--gekrafs-primary); }
+.text-link:hover { color: var(--gekrafs-primary-hover); }
+.round-link { border-color: var(--gekrafs-primary-border); }
+.org-lead { border-top-color: var(--gekrafs-primary); }
+.loader { border-top-color: var(--gekrafs-primary); }
+.contact-form input:focus,
+.contact-form textarea:focus,
+.dialog-fields input:focus,
+.dialog-fields textarea:focus,
+.dialog-fields select:focus,
+.content-filters input:focus,
+.content-filters select:focus { border-color: var(--gekrafs-primary); box-shadow: 0 0 0 2px rgba(9,86,158,.12); }
+.admin-row-actions button:hover,
+.admin-members-heading button:hover,
+.text-button:hover,
+.gallery-modal input:focus,
+.gallery-modal textarea:focus,
+.album-edit-form input:focus,
+.album-edit-form textarea:focus { border-color: var(--gekrafs-primary-border); }
+.gallery-tabs button[aria-selected="true"] { border-color: var(--gekrafs-primary); }
+.gallery-primary-btn { color: #fff; }
+.gallery-secondary-btn { border-color: var(--gekrafs-primary-border); }
+.admin-album-card:hover,
+.admin-album-card.is-selected,
+.album-picker-item.is-picked { border-color: var(--gekrafs-primary-border); }
+.upload-progress i,
+.album-picker-image > span { background: var(--gekrafs-primary); }
+.gallery-modal input,
+.gallery-modal textarea,
+.album-edit-form input,
+.album-edit-form textarea { outline-color: var(--gekrafs-primary); }
+.access-panel { border-top-color: var(--gekrafs-primary); }
+.access-icon { background: var(--gekrafs-primary-soft); }
+.access-action { border-color: var(--gekrafs-primary-border); background: var(--gekrafs-primary-soft); }
+.access-action:hover:not(:disabled) { border-color: var(--gekrafs-primary); background: #dce9f7; }
+.access-policy .access-icon { background: var(--gekrafs-primary-dark); }
+.home-cta .eyebrow,
+.home-cta h2 em { color: #edc847; }
+.gallery-public-hero .gallery-kicker { color: #e4c64a; }
+@media (max-width: 760px) {
+  .site-header.is-home:not(.is-scrolled) .main-nav.is-open { border-color: #e1e6e0; background: #fcfbf8; }
+  .site-header.is-home:not(.is-scrolled) .main-nav.is-open a { color: #455b5f; }
 }

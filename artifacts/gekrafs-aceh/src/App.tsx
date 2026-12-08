@@ -39,7 +39,7 @@ const appearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: '#0783a6',
+    colorPrimary: '#09569e',
     colorForeground: '#18323a',
     colorMutedForeground: '#63777d',
     colorDanger: '#b42318',
@@ -126,19 +126,21 @@ function Header() {
     return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
   const isHome = location === '/';
-  return <header className={`site-header${isScrolled ? ' is-scrolled' : ''}${isHome ? ' is-home' : ''}`}>
-    <div className="wrap nav-wrap">
-      <Link href="/" className="brand" aria-label="GEKRAFS Aceh, beranda" data-testid="link-brand">
-        <img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS Aceh" />
-        <span><strong>GEKRAFS</strong><small>ACEH</small></span>
-      </Link>
-      <button className="mobile-menu" type="button" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu">{menuOpen ? <X /> : <Menu />}</button>
-      <nav id="primary-navigation" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
-        {navItems.map((item) => <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={location === item.href ? 'active' : ''} data-testid={`link-nav-${item.href.replace('/', '') || 'beranda'}`}>{item.label}</Link>)}
-      </nav>
-      <Link href="/kontak" className="nav-cta">Mari berkolaborasi <ArrowUpRight size={15} /></Link>
-    </div>
-  </header>;
+  return (
+    <header className={`site-header${isScrolled ? ' is-scrolled' : ''}${isHome ? ' is-home' : ''}`}>
+      <div className="wrap nav-wrap">
+        <Link href="/" className="brand" aria-label="GEKRAFS Aceh, beranda" data-testid="link-brand">
+          <img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS Aceh" />
+          <span><strong>GEKRAFS</strong><small>ACEH</small></span>
+        </Link>
+        <button className="mobile-menu" type="button" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu">{menuOpen ? <X /> : <Menu />}</button>
+        <nav id="primary-navigation" className="main-nav is-open rounded-tl-[0px] rounded-tr-[0px] rounded-br-[0px] rounded-bl-[0px]" aria-label="Navigasi utama">
+          {navItems.map((item) => <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={location === item.href ? 'active' : ''} data-testid={`link-nav-${item.href.replace('/', '') || 'beranda'}`}>{item.label}</Link>)}
+        </nav>
+        <Link href="/kontak" className="nav-cta">Mari berkolaborasi <ArrowUpRight size={15} /></Link>
+      </div>
+    </header>
+  );
 }
 
 function Footer() {
