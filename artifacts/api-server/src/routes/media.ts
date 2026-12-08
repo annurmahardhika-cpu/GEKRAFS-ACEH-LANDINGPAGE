@@ -41,7 +41,7 @@ import {
   galleryAlbumsTable,
   galleryMediaTable,
 } from "@workspace/db";
-import { adminMediaFileUrl, deleteStoredObject, InvalidMediaFileError, storageObjectUrl, validateUploadedImage } from "../lib/media";
+import { adminMediaFileUrl, adminMediaPreviewUrl, deleteStoredObject, generateMediaPreviews, InvalidMediaFileError, mediaPreviewObjectPaths, previewSrcSet, storageObjectUrl, validateUploadedImage } from "../lib/media";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
 import { requireAdmin, type AdminRole } from "../middlewares/requireAdmin";
 
@@ -60,6 +60,8 @@ function toAdminMedia(media: typeof galleryMediaTable.$inferSelect) {
   return {
     ...media,
     imageUrl: adminMediaFileUrl(media.id),
+    previewUrl: adminMediaPreviewUrl(media.id, 480),
+    largePreviewUrl: adminMediaPreviewUrl(media.id, 1280),
   };
 }
 
@@ -92,7 +94,10 @@ async function loadAdminAlbum(albumId: number) {
     status: album.status,
     coverMediaId: settings?.coverMediaId ?? null,
     coverImageUrl: settings?.coverMediaId
-      ? adminMediaFileUrl(settings.coverMediaId)
+      ? adminMediaPreviewUrl(settings.coverMediaId, 480)
+      : null,
+    coverImageSrcSet: settings?.coverMediaId
+      ? `${adminMediaPreviewUrl(settings.coverMediaId, 480)} 480w, ${adminMediaPreviewUrl(settings.coverMediaId, 1280)} 1280w`
       : null,
     photoCount: photos.length,
     photos: photos.map(({ media, sortOrder }) => ({
@@ -167,6 +172,7 @@ router.post(
     }
     const input = parsed.data;
     let fileChecked = false;
+    let previewPaths: Awaited<ReturnType<typeof generateMediaPreviews>> | undefined;
     try {
       await validateUploadedImage({
         objectPath: input.objectPath,
@@ -175,10 +181,12 @@ router.post(
         sizeBytes: input.sizeBytes,
       });
       fileChecked = true;
+      previewPaths = await generateMediaPreviews(input.objectPath);
       const [media] = await db
         .insert(galleryMediaTable)
         .values({
           objectPath: input.objectPath,
+          ...previewPaths,
           originalName: input.originalName.trim(),
           contentType: input.contentType,
           sizeBytes: input.sizeBytes,
@@ -265,10 +273,12 @@ router.put(
 
     try {
       await validateUploadedImage(parsed.data);
+      const previewPaths = await generateMediaPreviews(parsed.data.objectPath);
       const [updated] = await db
         .update(galleryMediaTable)
         .set({
           objectPath: parsed.data.objectPath,
+          ...previewPaths,
           originalName: parsed.data.originalName.trim(),
           contentType: parsed.data.contentType,
           sizeBytes: parsed.data.sizeBytes,
@@ -354,6 +364,39 @@ router.get(
     if (!media || !(await sendStoredFile(media.objectPath, res, "private, no-store"))) {
       res.status(404).json({ error: "Foto tidak ditemukan." });
       return;
+    }
+  },
+);
+
+router.get(
+  "/admin/media/:id/preview/:width",
+  requireAdmin,
+  async (req, res): Promise<void> => {
+    const params = GetAdminMediaFileParams.safeParse(req.params);
+    const width = req.params.width;
+    if (!params.success || (width !== "480" && width !== "1280")) {
+      res.status(400).end();
+      return;
+    }
+    const [media] = await db
+      .select()
+      .from(galleryMediaTable)
+      .where(eq(galleryMediaTable.id, params.data.id))
+      .limit(1);
+    if (media && (!media.previewObjectPath || !media.largePreviewObjectPath)) {
+      const previewPaths = await generateMediaPreviews(media.objectPath);
+      await db.update(galleryMediaTable)
+        .set(previewPaths)
+        .where(eq(galleryMediaTable.id, media.id));
+      media.previewObjectPath = previewPaths.previewObjectPath;
+      media.largePreviewObjectPath = previewPaths.largePreviewObjectPath;
+    }
+    const fallbackPaths = media ? mediaPreviewObjectPaths(media.objectPath) : null;
+    const objectPath = width === "480"
+      ? media?.previewObjectPath || fallbackPaths?.previewObjectPath
+      : media?.largePreviewObjectPath || fallbackPaths?.largePreviewObjectPath;
+    if (!objectPath || !(await sendStoredFile(objectPath, res, "private, max-age=3600"))) {
+      res.status(404).json({ error: "Foto tidak ditemukan." });
     }
   },
 );
@@ -543,7 +586,14 @@ router.get(
       .where(eq(galleryAlbumsTable.albumId, album.id))
       .limit(1);
     const photos = await db
-      .select({ id: galleryMediaTable.id, objectPath: galleryMediaTable.objectPath, altText: galleryMediaTable.altText, caption: galleryMediaTable.caption })
+      .select({
+        id: galleryMediaTable.id,
+        objectPath: galleryMediaTable.objectPath,
+        previewObjectPath: galleryMediaTable.previewObjectPath,
+        largePreviewObjectPath: galleryMediaTable.largePreviewObjectPath,
+        altText: galleryMediaTable.altText,
+        caption: galleryMediaTable.caption,
+      })
       .from(galleryAlbumPhotosTable)
       .innerJoin(galleryMediaTable, eq(galleryAlbumPhotosTable.mediaId, galleryMediaTable.id))
       .where(eq(galleryAlbumPhotosTable.albumId, album.id))
@@ -554,11 +604,23 @@ router.get(
     const response = {
       album: {
         ...album,
-        imageUrl: coverPhoto ? storageObjectUrl(coverPhoto.objectPath) : null,
+        imageUrl: coverPhoto
+          ? storageObjectUrl(coverPhoto.previewObjectPath || mediaPreviewObjectPaths(coverPhoto.objectPath).previewObjectPath)
+          : null,
+        imageSrcSet: coverPhoto
+          ? previewSrcSet(
+              coverPhoto.previewObjectPath || mediaPreviewObjectPaths(coverPhoto.objectPath).previewObjectPath,
+              coverPhoto.largePreviewObjectPath || mediaPreviewObjectPaths(coverPhoto.objectPath).largePreviewObjectPath,
+            )
+          : null,
       },
       photos: photos.map((photo) => ({
         id: photo.id,
-        imageUrl: storageObjectUrl(photo.objectPath),
+        imageUrl: storageObjectUrl(photo.previewObjectPath || mediaPreviewObjectPaths(photo.objectPath).previewObjectPath),
+        imageSrcSet: previewSrcSet(
+          photo.previewObjectPath || mediaPreviewObjectPaths(photo.objectPath).previewObjectPath,
+          photo.largePreviewObjectPath || mediaPreviewObjectPaths(photo.objectPath).largePreviewObjectPath,
+        ),
         altText: photo.altText,
         caption: photo.caption,
       })),

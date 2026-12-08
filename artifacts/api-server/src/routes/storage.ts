@@ -4,7 +4,7 @@ import {
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { contentItemsTable, db, galleryAlbumPhotosTable, galleryMediaTable } from '@workspace/db';
 
 import {
@@ -12,6 +12,7 @@ import {
   ObjectStorageService,
 } from '../lib/objectStorage';
 import { requireAdmin } from '../middlewares/requireAdmin';
+import { generateMediaPreviews } from '../lib/media';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -120,11 +121,33 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;
     const objectPath = `/objects/${wildcardPath}`;
-    const [media] = await db
-      .select({ id: galleryMediaTable.id })
+    let [media] = await db
+      .select({
+        id: galleryMediaTable.id,
+        objectPath: galleryMediaTable.objectPath,
+        previewObjectPath: galleryMediaTable.previewObjectPath,
+        largePreviewObjectPath: galleryMediaTable.largePreviewObjectPath,
+      })
       .from(galleryMediaTable)
-      .where(eq(galleryMediaTable.objectPath, objectPath))
+      .where(or(
+        eq(galleryMediaTable.objectPath, objectPath),
+        eq(galleryMediaTable.previewObjectPath, objectPath),
+        eq(galleryMediaTable.largePreviewObjectPath, objectPath),
+      ))
       .limit(1);
+    if (!media && /-preview-(480|1280)\.webp$/i.test(objectPath)) {
+      const originalPath = objectPath.replace(/-preview-(480|1280)\.webp$/i, '');
+      [media] = await db
+        .select({
+          id: galleryMediaTable.id,
+          objectPath: galleryMediaTable.objectPath,
+          previewObjectPath: galleryMediaTable.previewObjectPath,
+          largePreviewObjectPath: galleryMediaTable.largePreviewObjectPath,
+        })
+        .from(galleryMediaTable)
+        .where(eq(galleryMediaTable.objectPath, originalPath))
+        .limit(1);
+    }
     if (!media) {
       res.status(404).json({ error: 'Foto tidak ditemukan.' });
       return;
@@ -148,8 +171,13 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
       res.status(404).json({ error: 'Foto belum diterbitkan.' });
       return;
     }
-    const objectFile =
-      await objectStorageService.getObjectEntityFile(objectPath);
+    if (media && (!media.previewObjectPath || !media.largePreviewObjectPath)) {
+      const previewPaths = await generateMediaPreviews(media.objectPath);
+      await db.update(galleryMediaTable)
+        .set(previewPaths)
+        .where(eq(galleryMediaTable.id, media.id));
+    }
+    const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
 
     const response = await objectStorageService.downloadObject(objectFile);
 

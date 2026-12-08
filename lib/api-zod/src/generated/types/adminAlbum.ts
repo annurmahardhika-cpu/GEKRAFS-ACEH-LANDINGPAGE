@@ -23,6 +23,8 @@ export interface AdminAlbum {
   coverMediaId: number | null;
   /** @nullable */
   coverImageUrl: string | null;
+  /** @nullable */
+  coverImageSrcSet?: string | null;
   photoCount: number;
   photos: AdminAlbumPhoto[];
   createdAt: Date;

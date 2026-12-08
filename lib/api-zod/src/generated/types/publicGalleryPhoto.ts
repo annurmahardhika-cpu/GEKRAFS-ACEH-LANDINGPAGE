@@ -9,6 +9,7 @@
 export interface PublicGalleryPhoto {
   id: number;
   imageUrl: string;
+  imageSrcSet?: string;
   altText: string;
   /** @nullable */
   caption: string | null;

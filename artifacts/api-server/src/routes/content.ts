@@ -18,7 +18,7 @@ import {
 } from "@workspace/api-zod";
 import { db, contentItemsTable, contactSubmissionsTable, auditEventsTable, galleryAlbumsTable, galleryMediaTable } from "@workspace/db";
 import { requireAdmin, requireSuperAdmin, type AdminRole } from "../middlewares/requireAdmin";
-import { storageObjectUrl } from "../lib/media";
+import { mediaPreviewObjectPaths, previewSrcSet, storageObjectUrl } from "../lib/media";
 
 const router: IRouter = Router();
 
@@ -43,7 +43,12 @@ router.get("/public/content", validate, async (req, res, next) => {
     const conditions = [eq(contentItemsTable.status, "published")];
     if (params.type) conditions.push(eq(contentItemsTable.type, params.type));
     const rows = await db
-      .select({ item: contentItemsTable, coverObjectPath: galleryMediaTable.objectPath })
+      .select({
+        item: contentItemsTable,
+        coverObjectPath: galleryMediaTable.objectPath,
+        coverPreviewObjectPath: galleryMediaTable.previewObjectPath,
+        coverLargePreviewObjectPath: galleryMediaTable.largePreviewObjectPath,
+      })
       .from(contentItemsTable)
       .leftJoin(
         galleryAlbumsTable,
@@ -60,14 +65,18 @@ router.get("/public/content", validate, async (req, res, next) => {
       .orderBy(desc(contentItemsTable.publishedAt), desc(contentItemsTable.updatedAt));
     res.json(
       GetPublicContentResponse.parse(
-        rows.map(({ item, coverObjectPath }) => ({
+        rows.map(({ item, coverObjectPath, coverPreviewObjectPath, coverLargePreviewObjectPath }) => ({
           ...item,
-          imageUrl:
-            item.type === "album"
-              ? coverObjectPath
-                ? storageObjectUrl(coverObjectPath)
-                : null
-              : item.imageUrl,
+          imageUrl: item.type === "album" && coverObjectPath
+            ? storageObjectUrl(coverPreviewObjectPath || mediaPreviewObjectPaths(coverObjectPath).previewObjectPath)
+            : item.imageUrl,
+          imageSrcSet:
+            item.type === "album" && coverObjectPath
+              ? previewSrcSet(
+                  coverPreviewObjectPath || mediaPreviewObjectPaths(coverObjectPath).previewObjectPath,
+                  coverLargePreviewObjectPath || mediaPreviewObjectPaths(coverObjectPath).largePreviewObjectPath,
+                )
+              : null,
         })),
       ),
     );

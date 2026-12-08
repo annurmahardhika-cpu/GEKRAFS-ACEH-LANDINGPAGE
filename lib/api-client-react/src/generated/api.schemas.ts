@@ -152,6 +152,8 @@ export interface AdminMediaItem {
   /** @nullable */
   caption: string | null;
   imageUrl: string;
+  previewUrl: string;
+  largePreviewUrl: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -318,6 +320,8 @@ export interface AdminAlbum {
   coverMediaId: number | null;
   /** @nullable */
   coverImageUrl: string | null;
+  /** @nullable */
+  coverImageSrcSet?: string | null;
   photoCount: number;
   photos: AdminAlbumPhoto[];
   createdAt: string;
@@ -331,6 +335,7 @@ export interface AdminAlbumListResponse {
 export interface PublicGalleryPhoto {
   id: number;
   imageUrl: string;
+  imageSrcSet?: string;
   altText: string;
   /** @nullable */
   caption: string | null;
@@ -347,6 +352,8 @@ export interface ContentItem {
   body?: string | null;
   /** @nullable */
   imageUrl?: string | null;
+  /** @nullable */
+  imageSrcSet?: string | null;
   /** @nullable */
   category?: string | null;
   status: ContentStatus;

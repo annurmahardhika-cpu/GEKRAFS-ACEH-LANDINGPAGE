@@ -32,6 +32,7 @@ export const GetPublicContentResponseItem = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -78,6 +79,7 @@ export const GetPublicLeadershipResponse = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -302,6 +304,7 @@ export const GetAdminDashboardResponse = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -332,6 +335,7 @@ export const GetAdminContentResponseItem = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -376,6 +380,7 @@ export const CreateAdminContentResponse = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -458,6 +463,8 @@ export const GetAdminMediaResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -498,6 +505,8 @@ export const CreateAdminMediaResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -533,6 +542,8 @@ export const UpdateAdminMediaResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -598,6 +609,8 @@ export const ReplaceAdminMediaFileResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -617,6 +630,7 @@ export const GetAdminAlbumsResponse = zod.object({
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "coverMediaId": zod.int().nullable(),
   "coverImageUrl": zod.string().nullable(),
+  "coverImageSrcSet": zod.string().nullish(),
   "photoCount": zod.int(),
   "photos": zod.array(zod.object({
   "media": zod.object({
@@ -628,6 +642,8 @@ export const GetAdminAlbumsResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }),
@@ -672,6 +688,7 @@ export const CreateAdminAlbumResponse = zod.object({
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "coverMediaId": zod.int().nullable(),
   "coverImageUrl": zod.string().nullable(),
+  "coverImageSrcSet": zod.string().nullish(),
   "photoCount": zod.int(),
   "photos": zod.array(zod.object({
   "media": zod.object({
@@ -683,6 +700,8 @@ export const CreateAdminAlbumResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }),
@@ -713,6 +732,7 @@ export const GetAdminAlbumResponse = zod.object({
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "coverMediaId": zod.int().nullable(),
   "coverImageUrl": zod.string().nullable(),
+  "coverImageSrcSet": zod.string().nullish(),
   "photoCount": zod.int(),
   "photos": zod.array(zod.object({
   "media": zod.object({
@@ -724,6 +744,8 @@ export const GetAdminAlbumResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }),
@@ -774,6 +796,7 @@ export const UpdateAdminAlbumResponse = zod.object({
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "coverMediaId": zod.int().nullable(),
   "coverImageUrl": zod.string().nullable(),
+  "coverImageSrcSet": zod.string().nullish(),
   "photoCount": zod.int(),
   "photos": zod.array(zod.object({
   "media": zod.object({
@@ -785,6 +808,8 @@ export const UpdateAdminAlbumResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }),
@@ -826,6 +851,7 @@ export const UpdateAdminAlbumPhotosResponse = zod.object({
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "coverMediaId": zod.int().nullable(),
   "coverImageUrl": zod.string().nullable(),
+  "coverImageSrcSet": zod.string().nullish(),
   "photoCount": zod.int(),
   "photos": zod.array(zod.object({
   "media": zod.object({
@@ -837,6 +863,8 @@ export const UpdateAdminAlbumPhotosResponse = zod.object({
   "altText": zod.string(),
   "caption": zod.string().nullable(),
   "imageUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "largePreviewUrl": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }),
@@ -867,6 +895,7 @@ export const GetPublicAlbumResponse = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),
@@ -876,6 +905,7 @@ export const GetPublicAlbumResponse = zod.object({
   "photos": zod.array(zod.object({
   "id": zod.int(),
   "imageUrl": zod.string(),
+  "imageSrcSet": zod.string().optional(),
   "altText": zod.string(),
   "caption": zod.string().nullable()
 }))
@@ -1058,6 +1088,7 @@ export const UpdateAdminContentResponse = zod.object({
   "excerpt": zod.string().nullish(),
   "body": zod.string().nullish(),
   "imageUrl": zod.string().nullish(),
+  "imageSrcSet": zod.string().nullish(),
   "category": zod.string().nullish(),
   "status": zod.enum(['draft', 'review', 'published', 'archived']),
   "publishedAt": zod.coerce.date().nullish(),

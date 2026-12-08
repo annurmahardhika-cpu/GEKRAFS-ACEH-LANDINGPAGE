@@ -159,6 +159,31 @@ export class ObjectStorageService {
     return objectFile;
   }
 
+  async saveObjectEntityFile(
+    objectPath: string,
+    contents: Buffer,
+    contentType: string,
+  ): Promise<void> {
+    if (!/^\/objects\/uploads\/[0-9a-f-]+-preview-(480|1280)\.webp$/i.test(objectPath)) {
+      throw new Error('Invalid gallery preview path');
+    }
+    const privateObjectDir = this.getPrivateObjectDir().replace(/\/$/, '');
+    const objectName = `${privateObjectDir.slice(1)}/${objectPath.slice('/objects/'.length)}`;
+    const [bucketName, ...fileParts] = objectName.split('/');
+    await objectStorageClient.bucket(bucketName).file(fileParts.join('/')).save(contents, {
+      resumable: false,
+      metadata: { contentType, cacheControl: 'public, max-age=31536000, immutable' },
+    });
+  }
+
+  async deleteObjectEntityFile(objectPath: string): Promise<void> {
+    if (!/^\/objects\/uploads\/[0-9a-f-]+-preview-(480|1280)\.webp$/i.test(objectPath)) {
+      return;
+    }
+    const file = await this.getObjectEntityFile(objectPath);
+    await file.delete({ ignoreNotFound: true });
+  }
+
   normalizeObjectEntityPath(rawPath: string): string {
     if (!rawPath.startsWith('https://storage.googleapis.com/')) {
       return rawPath;

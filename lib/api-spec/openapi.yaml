@@ -888,7 +888,7 @@ components:
         metadata: { $ref: "#/components/schemas/UploadUrlRequest" }
     AdminMediaItem:
       type: object
-      required: [id, originalName, objectPath, contentType, sizeBytes, altText, caption, imageUrl, createdAt, updatedAt]
+      required: [id, originalName, objectPath, contentType, sizeBytes, altText, caption, imageUrl, previewUrl, largePreviewUrl, createdAt, updatedAt]
       properties:
         id: { type: integer }
         originalName: { type: string }
@@ -898,6 +898,8 @@ components:
         altText: { type: string }
         caption: { type: ["string", "null"] }
         imageUrl: { type: string }
+        previewUrl: { type: string }
+        largePreviewUrl: { type: string }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     AdminMediaListResponse:
@@ -978,6 +980,7 @@ components:
         status: { $ref: "#/components/schemas/ContentStatus" }
         coverMediaId: { type: ["integer", "null"] }
         coverImageUrl: { type: ["string", "null"] }
+        coverImageSrcSet: { type: ["string", "null"] }
         photoCount: { type: integer }
         photos:
           type: array
@@ -997,6 +1000,7 @@ components:
       properties:
         id: { type: integer }
         imageUrl: { type: string }
+        imageSrcSet: { type: string }
         altText: { type: string }
         caption: { type: ["string", "null"] }
     PublicAlbumResponse:
@@ -1021,6 +1025,7 @@ components:
         excerpt: { type: ["string", "null"] }
         body: { type: ["string", "null"] }
         imageUrl: { type: ["string", "null"] }
+        imageSrcSet: { type: ["string", "null"] }
         category: { type: ["string", "null"] }
         status: { $ref: "#/components/schemas/ContentStatus" }
         publishedAt: { type: ["string", "null"], format: date-time }

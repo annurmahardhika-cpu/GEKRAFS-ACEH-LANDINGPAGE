@@ -16,6 +16,8 @@ export interface AdminMediaItem {
   /** @nullable */
   caption: string | null;
   imageUrl: string;
+  previewUrl: string;
+  largePreviewUrl: string;
   createdAt: Date;
   updatedAt: Date;
 }

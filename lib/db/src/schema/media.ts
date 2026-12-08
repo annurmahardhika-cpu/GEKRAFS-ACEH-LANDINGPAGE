@@ -9,6 +9,8 @@ export const galleryMediaTable = pgTable(
     id: serial("id").primaryKey(),
     originalName: text("original_name").notNull(),
     objectPath: text("object_path").notNull(),
+    previewObjectPath: text("preview_object_path"),
+    largePreviewObjectPath: text("large_preview_object_path"),
     contentType: text("content_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
     altText: text("alt_text").notNull().default(""),

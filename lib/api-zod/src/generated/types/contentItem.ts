@@ -20,6 +20,8 @@ export interface ContentItem {
   /** @nullable */
   imageUrl?: string | null;
   /** @nullable */
+  imageSrcSet?: string | null;
+  /** @nullable */
   category?: string | null;
   status: ContentStatus;
   /** @nullable */

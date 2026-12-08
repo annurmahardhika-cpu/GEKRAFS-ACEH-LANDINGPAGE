@@ -1,4 +1,5 @@
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import sharp from "sharp";
 
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 export const SUPPORTED_IMAGE_TYPES = [
@@ -23,6 +24,75 @@ export function storageObjectUrl(objectPath: string): string {
 
 export function adminMediaFileUrl(mediaId: number): string {
   return `/api/admin/media/${mediaId}/file`;
+}
+
+export function adminMediaPreviewUrl(mediaId: number, width: 480 | 1280): string {
+  return `/api/admin/media/${mediaId}/preview/${width}`;
+}
+
+export function previewSrcSet(previewPath: string | null, largePreviewPath: string | null): string {
+  if (!previewPath || !largePreviewPath) return "";
+  return `${storageObjectUrl(previewPath)} 480w, ${storageObjectUrl(largePreviewPath)} 1280w`;
+}
+
+export function mediaPreviewObjectPaths(objectPath: string): {
+  previewObjectPath: string;
+  largePreviewObjectPath: string;
+} {
+  return {
+    previewObjectPath: `${objectPath}-preview-480.webp`,
+    largePreviewObjectPath: `${objectPath}-preview-1280.webp`,
+  };
+}
+
+type MediaPreviewPaths = {
+  previewObjectPath: string;
+  largePreviewObjectPath: string;
+};
+
+const previewGenerations = new Map<string, Promise<MediaPreviewPaths>>();
+
+export function generateMediaPreviews(objectPath: string): Promise<MediaPreviewPaths> {
+  const inFlight = previewGenerations.get(objectPath);
+  if (inFlight) return inFlight;
+
+  const generation = createMediaPreviews(objectPath).finally(() => {
+    if (previewGenerations.get(objectPath) === generation) {
+      previewGenerations.delete(objectPath);
+    }
+  });
+  previewGenerations.set(objectPath, generation);
+  return generation;
+}
+
+async function createMediaPreviews(objectPath: string): Promise<MediaPreviewPaths> {
+  const source = await storage.getObjectEntityFile(objectPath);
+  const [original] = await source.download();
+  const { previewObjectPath, largePreviewObjectPath } = mediaPreviewObjectPaths(objectPath);
+
+  try {
+    const [preview, largePreview] = await Promise.all([
+      sharp(original, { animated: true, limitInputPixels: 100_000_000 })
+        .resize({ width: 480, withoutEnlargement: true })
+        .webp({ quality: 78, effort: 4 })
+        .toBuffer(),
+      sharp(original, { animated: true, limitInputPixels: 100_000_000 })
+        .resize({ width: 1280, withoutEnlargement: true })
+        .webp({ quality: 82, effort: 4 })
+        .toBuffer(),
+    ]);
+    await Promise.all([
+      storage.saveObjectEntityFile(previewObjectPath, preview, "image/webp"),
+      storage.saveObjectEntityFile(largePreviewObjectPath, largePreview, "image/webp"),
+    ]);
+    return { previewObjectPath, largePreviewObjectPath };
+  } catch (error) {
+    await Promise.all([
+      storage.deleteObjectEntityFile(previewObjectPath).catch(() => undefined),
+      storage.deleteObjectEntityFile(largePreviewObjectPath).catch(() => undefined),
+    ]);
+    throw error;
+  }
 }
 
 export function isGeneratedUploadPath(objectPath: string): boolean {
@@ -114,4 +184,9 @@ export async function deleteStoredObject(objectPath: string): Promise<void> {
   } catch (error) {
     if (!(error instanceof ObjectNotFoundError)) throw error;
   }
+  const { previewObjectPath, largePreviewObjectPath } = mediaPreviewObjectPaths(objectPath);
+  await Promise.all([
+    storage.deleteObjectEntityFile(previewObjectPath).catch(() => undefined),
+    storage.deleteObjectEntityFile(largePreviewObjectPath).catch(() => undefined),
+  ]);
 }
