@@ -1378,3 +1378,27 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   .cms-aside-caption { right: 18px; bottom: 16px; }
   .cms-welcome-footer { gap: 12px; font-size: 9px; }
 }
+
+.image-upload-field { display: grid; grid-template-columns: minmax(110px, 150px) minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; border: 1px solid #d6dfda; padding: 12px; background: #fdfdfb; }
+.image-upload-label { grid-column: 1 / -1; color: #334c50; font-size: 11px; }
+.image-upload-preview { width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; background: var(--gekrafs-primary-soft); color: #63797d; }
+.image-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
+.image-upload-empty { display: grid; justify-items: center; gap: 6px; padding: 8px; color: #63797d; text-align: center; }
+.image-upload-empty span { font-size: 9px; font-weight: 500; line-height: 1.5; }
+.image-upload-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.image-upload-picker { position: relative; display: inline-flex !important; align-items: center; justify-content: center; gap: 7px; overflow: hidden; border: 1px solid var(--gekrafs-primary-border); padding: 9px 12px; color: var(--gekrafs-primary); background: var(--gekrafs-primary-soft); font-size: 11px !important; font-weight: 750 !important; cursor: pointer; }
+.image-upload-picker:hover { background: var(--gekrafs-primary-tint); }
+.image-upload-picker input { position: absolute; inset: 0; width: 100% !important; height: 100%; opacity: 0; cursor: pointer; }
+.image-upload-picker input:disabled { cursor: wait; }
+.image-upload-controls small,
+.image-upload-progress,
+.image-upload-error,
+.image-upload-restricted { flex-basis: 100%; color: #667a7e; font-size: 10px; line-height: 1.5; }
+.image-upload-progress { color: var(--gekrafs-primary); font-weight: 700; }
+.image-upload-error { color: #a93434; }
+.image-remove { font-size: 10px !important; }
+.image-upload-restricted { color: #746d5e; }
+@media (max-width: 520px) {
+  .image-upload-field { grid-template-columns: 1fr; }
+  .image-upload-preview { max-width: 220px; }
+}

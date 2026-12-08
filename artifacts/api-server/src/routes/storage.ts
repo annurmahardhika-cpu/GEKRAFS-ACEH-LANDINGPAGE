@@ -4,8 +4,15 @@ import {
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
-import { eq, or } from 'drizzle-orm';
-import { contentItemsTable, db, galleryAlbumPhotosTable, galleryMediaTable } from '@workspace/db';
+import { and, eq, inArray, or } from 'drizzle-orm';
+import {
+  contentItemsTable,
+  db,
+  galleryAlbumPhotosTable,
+  galleryMediaTable,
+  leadershipMembersTable,
+  leadershipTermsTable,
+} from '@workspace/db';
 
 import {
   ObjectNotFoundError,
@@ -17,10 +24,41 @@ import {
   PUBLIC_MEDIA_CACHE_CONTROL,
 } from '../lib/mediaAccess';
 import { requireAdmin } from '../middlewares/requireAdmin';
-import { generateMediaPreviews } from '../lib/media';
+import { generateMediaPreviews, isGeneratedUploadPath } from '../lib/media';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+
+async function isPubliclyReferenced(objectPath: string): Promise<boolean> {
+  const [contentImage] = await db
+    .select({ id: contentItemsTable.id })
+    .from(contentItemsTable)
+    .where(and(
+      eq(contentItemsTable.imageUrl, objectPath),
+      eq(contentItemsTable.status, 'published'),
+    ))
+    .limit(1);
+  if (contentImage) return true;
+
+  const [leadershipImage] = await db
+    .select({ id: leadershipMembersTable.id })
+    .from(leadershipMembersTable)
+    .innerJoin(
+      leadershipTermsTable,
+      eq(leadershipMembersTable.termId, leadershipTermsTable.id),
+    )
+    .where(and(
+      eq(leadershipMembersTable.photoUrl, objectPath),
+      inArray(leadershipMembersTable.status, ['published', 'archived']),
+      inArray(leadershipTermsTable.status, ['published', 'archived']),
+      or(
+        eq(leadershipMembersTable.status, 'published'),
+        eq(leadershipTermsTable.status, 'archived'),
+      ),
+    ))
+    .limit(1);
+  return Boolean(leadershipImage);
+}
 
 /**
  * POST /storage/uploads/request-url
@@ -153,22 +191,25 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
         .where(eq(galleryMediaTable.objectPath, originalPath))
         .limit(1);
     }
-    if (!media) {
-      res.status(404).json({ error: 'Foto tidak ditemukan.' });
-      return;
+    let publiclyLinked = false;
+    if (media) {
+      const albumLinks = await db
+        .select({
+          type: contentItemsTable.type,
+          status: contentItemsTable.status,
+        })
+        .from(galleryAlbumPhotosTable)
+        .innerJoin(
+          contentItemsTable,
+          eq(galleryAlbumPhotosTable.albumId, contentItemsTable.id),
+        )
+        .where(eq(galleryAlbumPhotosTable.mediaId, media.id));
+      publiclyLinked = isMediaPubliclyLinked(albumLinks)
+        || await isPubliclyReferenced(media.objectPath);
+    } else if (isGeneratedUploadPath(objectPath)) {
+      publiclyLinked = await isPubliclyReferenced(objectPath);
     }
-    const albumLinks = await db
-      .select({
-        type: contentItemsTable.type,
-        status: contentItemsTable.status,
-      })
-      .from(galleryAlbumPhotosTable)
-      .innerJoin(
-        contentItemsTable,
-        eq(galleryAlbumPhotosTable.albumId, contentItemsTable.id),
-      )
-      .where(eq(galleryAlbumPhotosTable.mediaId, media.id));
-    if (!isMediaPubliclyLinked(albumLinks)) {
+    if (!publiclyLinked) {
       res.status(404).json({ error: 'Foto belum diterbitkan.' });
       return;
     }

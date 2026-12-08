@@ -69,7 +69,9 @@ router.get("/public/content", validate, async (req, res, next) => {
           ...item,
           imageUrl: item.type === "album" && coverObjectPath
             ? storageObjectUrl(coverPreviewObjectPath || mediaPreviewObjectPaths(coverObjectPath).previewObjectPath)
-            : item.imageUrl,
+            : item.imageUrl?.startsWith("/objects/")
+              ? storageObjectUrl(item.imageUrl)
+              : item.imageUrl,
           imageSrcSet:
             item.type === "album" && coverObjectPath
               ? previewSrcSet(

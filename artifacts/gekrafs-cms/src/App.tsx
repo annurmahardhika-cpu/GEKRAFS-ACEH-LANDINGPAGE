@@ -1,12 +1,13 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
+import { useUpload } from '@workspace/object-storage-web';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { idID } from '@clerk/localizations';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Check, CircleAlert, Clock3,
-  FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
+  FileText, Image, Layers3, Menu, Plus, Send, Sparkles, UploadCloud, X,
   ShieldCheck, UserRound, UserPlus, RotateCcw, History, Mail, Ban,
 } from 'lucide-react';
 import {
@@ -27,6 +28,10 @@ const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const acceptedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const maxImageBytes = 10 * 1024 * 1024;
+const imageUrlForDisplay = (value: string | null | undefined) =>
+  value ? (value.startsWith('/objects/') ? `/api/storage${value}` : value) : '';
 
 if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY.');
 
@@ -131,8 +136,112 @@ function PageState({ loading, error, empty, children }: { loading?: boolean; err
   return <>{children}</>;
 }
 
+function ImageUploadField({
+  name,
+  label,
+  value,
+  canUpload,
+  canPreview = true,
+  disabled,
+  testId,
+  onUploadingChange,
+}: {
+  name: string;
+  label: string;
+  value?: string | null;
+  canUpload: boolean;
+  canPreview?: boolean;
+  disabled?: boolean;
+  testId: string;
+  onUploadingChange: (uploading: boolean) => void;
+}) {
+  const uploader = useUpload({ basePath: '/api/storage' });
+  const [imagePath, setImagePath] = useState(value || '');
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => {
+    setImagePath(value || '');
+    setLocalPreview(null);
+    setPreviewFailed(false);
+  }, [value]);
+
+  useEffect(() => () => {
+    if (localPreview) URL.revokeObjectURL(localPreview);
+  }, [localPreview]);
+
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    if (!acceptedImageTypes.includes(file.type)) {
+      setUploadError('Format tidak didukung. Pilih JPEG, PNG, WebP, atau GIF.');
+      return;
+    }
+    if (file.size < 1 || file.size > maxImageBytes) {
+      setUploadError('Ukuran gambar harus kurang dari atau sama dengan 10 MB.');
+      return;
+    }
+
+    setUploadError('');
+    setPreviewFailed(false);
+    setLocalPreview(URL.createObjectURL(file));
+    onUploadingChange(true);
+    const result = await uploader.uploadFile(file);
+    onUploadingChange(false);
+    if (!result) {
+      setLocalPreview(null);
+      setUploadError(uploader.error?.message || 'Unggahan gagal. Silakan coba kembali.');
+      return;
+    }
+    setImagePath(result.objectPath);
+  };
+
+  const clearImage = () => {
+    setImagePath('');
+    setLocalPreview(null);
+    setPreviewFailed(false);
+    setUploadError('');
+  };
+  const imageSource = localPreview || (
+    imagePath.startsWith('/objects/') && !canPreview ? '' : imageUrlForDisplay(imagePath)
+  );
+
+  return <div className="image-upload-field">
+    <input type="hidden" name={name} value={imagePath}/>
+    <strong className="image-upload-label">{label}</strong>
+    <div className="image-upload-preview">
+      {imageSource && !previewFailed
+        ? <img src={imageSource} alt={`Pratinjau ${label.toLowerCase()}`} onError={() => setPreviewFailed(true)} data-testid={`${testId}-preview`}/>
+        : <div className="image-upload-empty"><Image size={19}/><span>{imagePath ? 'Gambar tersimpan; pratinjau publik tersedia setelah diterbitkan.' : 'Belum ada gambar yang dipilih.'}</span></div>}
+    </div>
+    <div className="image-upload-controls">
+      {canUpload
+        ? <label className="image-upload-picker" data-testid={`${testId}-picker`}>
+            <UploadCloud size={16}/>{imagePath ? 'Ganti gambar' : 'Unggah gambar'}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload} disabled={disabled || uploader.isUploading} aria-label={`${imagePath ? 'Ganti' : 'Unggah'} ${label.toLowerCase()}`}/>
+          </label>
+        : <span className="image-upload-restricted">Unggah gambar hanya tersedia untuk Editor dan Super Admin.</span>}
+      {canUpload && imagePath && <button type="button" className="text-button image-remove" onClick={clearImage} disabled={disabled || uploader.isUploading}>Hapus gambar</button>}
+      <small>JPG, PNG, WebP, atau GIF. Maksimal 10 MB.</small>
+      {uploader.isUploading && <span className="image-upload-progress" role="status">Mengunggah gambar… {uploader.progress}%</span>}
+      {uploadError && <span className="image-upload-error" role="alert">{uploadError}</span>}
+    </div>
+  </div>;
+}
+
 function leadershipStatusLabel(status: LeadershipStatus) {
   return ({ draft: 'Konsep', published: 'Terbit', archived: 'Diarsipkan' })[status];
+}
+
+function isLeadershipPhotoPublic(member: LeadershipMember | null | undefined, term: LeadershipTerm | undefined) {
+  return Boolean(
+    member &&
+    term &&
+    ['published', 'archived'].includes(term.status) &&
+    (member.status === 'published' || (member.status === 'archived' && term.status === 'archived')),
+  );
 }
 
 function Header() {
@@ -326,6 +435,7 @@ function AdminPage() {
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ContentItem | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const params = { ...(filter ? { status: filter } : {}), ...(search.trim() ? { search: search.trim() } : {}) };
@@ -344,6 +454,10 @@ function AdminPage() {
   ]);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (imageUploading) {
+      setActionError('Tunggu sampai unggahan gambar selesai.');
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const title = String(form.get('title') || '').trim();
     const input: ContentInput = {
@@ -360,12 +474,12 @@ function AdminPage() {
       const contentUpdate = { title: input.title, slug: input.slug, excerpt: input.excerpt, body: input.body, category: input.category, imageUrl: input.imageUrl };
       const statusChangeAllowed = role === 'super_admin' || role === 'editor';
       update.mutate({ id: editing.id, data: statusChangeAllowed ? { ...contentUpdate, status: String(form.get('status') || editing.status) as ContentStatus } : contentUpdate }, {
-        onSuccess: async () => { await invalidate(); setEditing(null); setActionMessage('Perubahan konten berhasil disimpan.'); },
+        onSuccess: async () => { await invalidate(); setEditing(null); setImageUploading(false); setActionMessage('Perubahan konten berhasil disimpan.'); },
         onError: () => setActionError('Konten gagal diperbarui. Periksa akses dan coba kembali.'),
       });
     } else {
       create.mutate({ data: input }, {
-        onSuccess: async () => { await invalidate(); setCreateOpen(false); setActionMessage('Konsep konten berhasil dibuat.'); },
+        onSuccess: async () => { await invalidate(); setCreateOpen(false); setImageUploading(false); setActionMessage('Konsep konten berhasil dibuat.'); },
         onError: () => setActionError('Konsep gagal dibuat. Periksa akses dan coba kembali.'),
       });
     }
@@ -452,7 +566,7 @@ function AdminPage() {
         )}
       </section>
     </main>
-    {(createOpen || editing) && <ContentDialog item={editing} role={role} busy={create.isPending || update.isPending} onClose={() => { setCreateOpen(false); setEditing(null); }} onSubmit={save}/>}
+    {(createOpen || editing) && <ContentDialog item={editing} role={role} busy={create.isPending || update.isPending} uploading={imageUploading} onUploadingChange={setImageUploading} onClose={() => { setCreateOpen(false); setEditing(null); setImageUploading(false); }} onSubmit={save}/>}
   </div>;
 }
 
@@ -563,6 +677,7 @@ function LeadershipManager({ role }: { role: AdminRole }) {
   const updateMember = useUpdateLeadershipMember();
   const [termEditor, setTermEditor] = useState<LeadershipTerm | 'new' | null>(null);
   const [memberEditor, setMemberEditor] = useState<{ member: LeadershipMember | null; termId: number } | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const unauthorized = [query.error, createTerm.error, updateTerm.error, createMember.error, updateMember.error].some((err) => [401, 403].includes((err as { status?: number } | null)?.status || 0));
@@ -590,6 +705,10 @@ function LeadershipManager({ role }: { role: AdminRole }) {
   const submitMember = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!memberEditor) return;
+    if (photoUploading) {
+      setErrorMessage('Tunggu sampai unggahan foto selesai.');
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const input: LeadershipMemberInput = {
       name: String(form.get('name') || '').trim(),
@@ -601,7 +720,7 @@ function LeadershipManager({ role }: { role: AdminRole }) {
       sortOrder: Number(form.get('sortOrder') || 0),
     };
     prepareAction();
-    const success = async () => { await invalidate(); setMemberEditor(null); setMessage('Data anggota berhasil disimpan.'); };
+    const success = async () => { await invalidate(); setMemberEditor(null); setPhotoUploading(false); setMessage('Data anggota berhasil disimpan.'); };
     const failure = () => setErrorMessage('Perubahan anggota gagal disimpan. Periksa akses dan coba kembali.');
     if (memberEditor.member) updateMember.mutate({ memberId: memberEditor.member.id, data: input }, { onSuccess: success, onError: failure });
     else createMember.mutate({ termId: memberEditor.termId, data: input }, { onSuccess: success, onError: failure });
@@ -648,7 +767,7 @@ function LeadershipManager({ role }: { role: AdminRole }) {
       updateMember.mutateAsync({ memberId: neighbor.id, data: { sortOrder: secondOrder } }),
     ]).then(async () => { await invalidate(); setMessage('Urutan anggota diperbarui.'); }).catch(() => setErrorMessage('Urutan anggota gagal diperbarui. Periksa akses dan coba kembali.'));
   };
-  const busy = createTerm.isPending || updateTerm.isPending || createMember.isPending || updateMember.isPending;
+  const busy = createTerm.isPending || updateTerm.isPending || createMember.isPending || updateMember.isPending || photoUploading;
   const terms = [...(query.data?.terms || [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const membersFor = (termId: number) => [...(query.data?.members || [])].filter((member) => member.termId === termId).sort((a, b) => a.hierarchyLevel - b.hierarchyLevel || a.sortOrder - b.sortOrder);
   return <section className="admin-content leadership-admin" data-testid="section-admin-leadership">
@@ -668,7 +787,7 @@ function LeadershipManager({ role }: { role: AdminRole }) {
         </div></header>
         <div className="admin-members-heading"><div><strong>Anggota</strong><span>{members.length} tercatat</span></div><button type="button" className="text-button" onClick={() => setMemberEditor({ member: null, termId: term.id })} data-testid={`button-create-member-${term.id}`}><Plus size={15}/> Tambah anggota</button></div>
         {members.length ? <div className="admin-member-list">{members.map((member) => <div className="admin-member-row" key={member.id} data-testid={`row-leadership-member-${member.id}`}>
-          <div className="admin-member-identity">{member.photoUrl ? <img src={member.photoUrl} alt="" /> : <span>{member.name.slice(0, 1).toUpperCase()}</span>}<div><strong>{member.name}</strong><small>{member.role || 'Jabatan belum diisi'}{member.division ? ` · ${member.division}` : ''}</small></div></div>
+          <div className="admin-member-identity">{member.photoUrl && isLeadershipPhotoPublic(member, term) ? <img src={imageUrlForDisplay(member.photoUrl)} alt="" /> : <span>{member.name.slice(0, 1).toUpperCase()}</span>}<div><strong>{member.name}</strong><small>{member.role || 'Jabatan belum diisi'}{member.division ? ` · ${member.division}` : ''}</small></div></div>
           <div className="member-order">Tingkat {member.hierarchyLevel} · Urutan {member.sortOrder}</div><span className={`status-badge status-${member.status}`}>{leadershipStatusLabel(member.status)}</span>
           <div className="admin-row-actions"><button type="button" onClick={() => moveMember(member, -1)} aria-label={`Naikkan urutan ${member.name}`} data-testid={`button-member-up-${member.id}`}>Naik</button><button type="button" onClick={() => moveMember(member, 1)} aria-label={`Turunkan urutan ${member.name}`} data-testid={`button-member-down-${member.id}`}>Turun</button><button type="button" onClick={() => setMemberEditor({ member, termId: term.id })} data-testid={`button-edit-member-${member.id}`}>Sunting</button>
             {role === 'super_admin' && member.status !== 'published' && <button type="button" onClick={() => setMemberStatus(member, 'published')} data-testid={`button-publish-member-${member.id}`}>Terbitkan</button>}
@@ -681,8 +800,8 @@ function LeadershipManager({ role }: { role: AdminRole }) {
       {termEditor !== null && <section className="content-dialog leadership-dialog" role="dialog" aria-modal="true" aria-labelledby="leadership-dialog-title"><div className="dialog-heading"><div><span className="eyebrow">{termEditor === 'new' ? 'PERIODE BARU' : 'DATA PERIODE'}</span><h2 id="leadership-dialog-title">{termEditor === 'new' ? 'Buat periode' : 'Sunting periode'}</h2></div><button type="button" className="icon-button" onClick={() => setTermEditor(null)} aria-label="Tutup dialog" data-testid="button-close-term-dialog"><X/></button></div>
         <form onSubmit={submitTerm}><div className="dialog-fields"><label className="span-two">Nama periode<input name="name" required maxLength={180} defaultValue={termEditor === 'new' ? '' : termEditor.name} placeholder="Contoh: Masa kepengurusan" data-testid="input-term-name"/></label><label>Tanggal mulai<input name="startsOn" type="date" defaultValue={termEditor === 'new' ? '' : termEditor.startsOn?.slice(0, 10) || ''} data-testid="input-term-start"/></label><label>Tanggal selesai<input name="endsOn" type="date" defaultValue={termEditor === 'new' ? '' : termEditor.endsOn?.slice(0, 10) || ''} data-testid="input-term-end"/></label><label>Urutan periode<input name="sortOrder" type="number" min="0" required defaultValue={termEditor === 'new' ? terms.length : termEditor.sortOrder} data-testid="input-term-order"/></label></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setTermEditor(null)} disabled={busy}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-term">{busy ? 'Menyimpan...' : 'Simpan periode'}</button></div></form>
       </section>}
-      {memberEditor && <section className="content-dialog leadership-dialog" role="dialog" aria-modal="true" aria-labelledby="member-dialog-title"><div className="dialog-heading"><div><span className="eyebrow">{memberEditor.member ? 'DATA ANGGOTA' : 'ANGGOTA BARU'}</span><h2 id="member-dialog-title">{memberEditor.member ? 'Sunting anggota' : 'Tambah anggota'}</h2></div><button type="button" className="icon-button" onClick={() => setMemberEditor(null)} aria-label="Tutup dialog" data-testid="button-close-member-dialog"><X/></button></div>
-        <form onSubmit={submitMember}><div className="dialog-fields"><label className="span-two">Nama lengkap<input name="name" required maxLength={180} defaultValue={memberEditor.member?.name || ''} data-testid="input-member-name"/></label><label>Jabatan<input name="role" maxLength={180} defaultValue={memberEditor.member?.role || ''} data-testid="input-member-role"/></label><label>Divisi<input name="division" maxLength={180} defaultValue={memberEditor.member?.division || ''} data-testid="input-member-division"/></label><label>Hierarki<input name="hierarchyLevel" type="number" min="0" max="100" required defaultValue={memberEditor.member?.hierarchyLevel ?? 0} data-testid="input-member-hierarchy"/></label><label>Urutan anggota<input name="sortOrder" type="number" min="0" required defaultValue={memberEditor.member?.sortOrder ?? membersFor(memberEditor.termId).length} data-testid="input-member-order"/></label><label className="span-two">URL foto<input name="photoUrl" type="url" maxLength={2000} defaultValue={memberEditor.member?.photoUrl || ''} placeholder="https://" data-testid="input-member-photo-url"/></label><label className="span-two">Biografi<textarea name="bio" rows={4} defaultValue={memberEditor.member?.bio || ''} data-testid="input-member-bio"/></label></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setMemberEditor(null)} disabled={busy}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-member">{busy ? 'Menyimpan...' : 'Simpan anggota'}</button></div></form>
+      {memberEditor && <section className="content-dialog leadership-dialog" role="dialog" aria-modal="true" aria-labelledby="member-dialog-title"><div className="dialog-heading"><div><span className="eyebrow">{memberEditor.member ? 'DATA ANGGOTA' : 'ANGGOTA BARU'}</span><h2 id="member-dialog-title">{memberEditor.member ? 'Sunting anggota' : 'Tambah anggota'}</h2></div><button type="button" className="icon-button" onClick={() => setMemberEditor(null)} disabled={busy} aria-label="Tutup dialog" data-testid="button-close-member-dialog"><X/></button></div>
+        <form onSubmit={submitMember}><div className="dialog-fields"><label className="span-two">Nama lengkap<input name="name" required maxLength={180} defaultValue={memberEditor.member?.name || ''} data-testid="input-member-name"/></label><label>Jabatan<input name="role" maxLength={180} defaultValue={memberEditor.member?.role || ''} data-testid="input-member-role"/></label><label>Divisi<input name="division" maxLength={180} defaultValue={memberEditor.member?.division || ''} data-testid="input-member-division"/></label><label>Hierarki<input name="hierarchyLevel" type="number" min="0" max="100" required defaultValue={memberEditor.member?.hierarchyLevel ?? 0} data-testid="input-member-hierarchy"/></label><label>Urutan anggota<input name="sortOrder" type="number" min="0" required defaultValue={memberEditor.member?.sortOrder ?? membersFor(memberEditor.termId).length} data-testid="input-member-order"/></label><div className="span-two"><ImageUploadField name="photoUrl" label="Foto anggota" value={memberEditor.member?.photoUrl} canUpload={role === 'super_admin' || role === 'editor'} canPreview={isLeadershipPhotoPublic(memberEditor.member, terms.find((term) => term.id === memberEditor.termId))} disabled={createMember.isPending || updateMember.isPending} testId="input-member-photo" onUploadingChange={setPhotoUploading}/></div><label className="span-two">Biografi<textarea name="bio" rows={4} defaultValue={memberEditor.member?.bio || ''} data-testid="input-member-bio"/></label></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setMemberEditor(null)} disabled={busy}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-member">{photoUploading ? 'Mengunggah foto…' : busy ? 'Menyimpan...' : 'Simpan anggota'}</button></div></form>
       </section>}
     </div>}
   </section>;
@@ -700,11 +819,11 @@ function ContactInbox() {
   </section>;
 }
 
-function ContentDialog({ item, role, busy, onClose, onSubmit }: { item: ContentItem | null; role?: AdminRole; busy: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+function ContentDialog({ item, role, busy, uploading, onUploadingChange, onClose, onSubmit }: { item: ContentItem | null; role?: AdminRole; busy: boolean; uploading: boolean; onUploadingChange: (uploading: boolean) => void; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   const editorSubmittingPublished = role === 'editor' && item?.status === 'published';
-  return <div className="dialog-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="dialog-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && !uploading) onClose(); }}>
     <section className="content-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
-      <div className="dialog-heading"><div><span className="eyebrow">{item ? 'SUNTING KONTEN' : 'KONTEN BARU'}</span><h2 id="dialog-title">{item ? 'Perbarui konten' : 'Buat konsep konten'}</h2></div><button type="button" className="icon-button" aria-label="Tutup dialog" onClick={onClose}><X/></button></div>
+      <div className="dialog-heading"><div><span className="eyebrow">{item ? 'SUNTING KONTEN' : 'KONTEN BARU'}</span><h2 id="dialog-title">{item ? 'Perbarui konten' : 'Buat konsep konten'}</h2></div><button type="button" className="icon-button" aria-label="Tutup dialog" onClick={onClose} disabled={busy || uploading}><X/></button></div>
       <form onSubmit={onSubmit}>
         <div className="dialog-fields">
           <label>Jenis konten<select name="type" defaultValue={item?.type || 'article'} disabled={Boolean(item)}><option value="article">Berita</option><option value="activity">Aktivitas</option><option value="program">Program</option><option value="page">Halaman</option><option value="person">Profil pengurus</option><option value="partner">Mitra</option><option value="album">Album galeri</option></select></label>
@@ -713,11 +832,11 @@ function ContentDialog({ item, role, busy, onClose, onSubmit }: { item: ContentI
           <label>Kategori<input name="category" maxLength={100} defaultValue={item?.category || ''}/></label>
           <label className="span-two">Ringkasan<textarea name="excerpt" maxLength={400} rows={3} defaultValue={item?.excerpt || ''}/></label>
           <label className="span-two">Isi konten<textarea name="body" rows={6} defaultValue={item?.body || ''}/></label>
-          <label className="span-two">URL gambar<input name="imageUrl" type="url" maxLength={2000} defaultValue={item?.imageUrl || ''} placeholder="https://..."/></label>
+          <div className="span-two"><ImageUploadField name="imageUrl" label="Gambar konten" value={item?.imageUrl} canUpload={role === 'super_admin' || role === 'editor'} canPreview={item?.status === 'published'} disabled={busy} testId="input-content-image" onUploadingChange={onUploadingChange}/></div>
           {item && role !== 'publisher' && (role === 'super_admin' || (role === 'editor' && item.status !== 'archived')) && <label>Status<select name="status" defaultValue={editorSubmittingPublished ? 'review' : item.status}><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option>{role === 'super_admin' && <><option value="published">Terbit</option><option value="archived">Diarsipkan</option></>}</select></label>}
           {editorSubmittingPublished && <p className="editor-submit-warning" role="note">Konten yang sedang terbit akan ditarik sementara dari situs saat Anda mengirim perubahan untuk ditinjau.</p>}
         </div>
-        <div className="dialog-actions"><button type="button" className="quiet-button" onClick={onClose}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-content">{busy ? 'Menyimpan...' : item ? 'Simpan perubahan' : 'Simpan sebagai konsep'}</button></div>
+        <div className="dialog-actions"><button type="button" className="quiet-button" onClick={onClose} disabled={uploading}>Batal</button><button type="submit" className="button button-dark" disabled={busy || uploading} data-testid="button-save-content">{uploading ? 'Mengunggah gambar…' : busy ? 'Menyimpan...' : item ? 'Simpan perubahan' : 'Simpan sebagai konsep'}</button></div>
       </form>
     </section>
   </div>;

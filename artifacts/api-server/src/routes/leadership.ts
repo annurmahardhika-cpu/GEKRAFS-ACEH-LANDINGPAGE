@@ -22,6 +22,7 @@ import {
   leadershipTermsTable,
 } from "@workspace/db";
 import { requireAdmin, type AdminRole } from "../middlewares/requireAdmin";
+import { storageObjectUrl } from "../lib/media";
 
 const router: IRouter = Router();
 
@@ -92,8 +93,21 @@ router.get("/public/leadership", async (_req, res, next): Promise<void> => {
 
     res.json(
       GetPublicLeadershipResponse.parse({
-        terms: terms.map((term) => ({ ...term, members: membersByTerm.get(term.id) ?? [] })),
-        legacyProfiles,
+        terms: terms.map((term) => ({
+          ...term,
+          members: (membersByTerm.get(term.id) ?? []).map((member) => ({
+            ...member,
+            photoUrl: member.photoUrl?.startsWith("/objects/")
+              ? storageObjectUrl(member.photoUrl)
+              : member.photoUrl,
+          })),
+        })),
+        legacyProfiles: legacyProfiles.map((profile) => ({
+          ...profile,
+          imageUrl: profile.imageUrl?.startsWith("/objects/")
+            ? storageObjectUrl(profile.imageUrl)
+            : profile.imageUrl,
+        })),
       }),
     );
   } catch (error) {
