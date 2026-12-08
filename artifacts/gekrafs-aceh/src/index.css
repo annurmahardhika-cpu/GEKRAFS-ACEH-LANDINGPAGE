@@ -525,6 +525,7 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 .about-marker { position: relative; min-height: 330px; display: grid; place-content: center; color: #fff; background: #0b768e; font-size: 62px; font-weight: 900; letter-spacing: -.08em; line-height: .9; text-align: center; }
 .about-marker::before { position: absolute; content: ""; inset: 18px; border: 1px solid rgba(255,255,255,.34); }
 .about-marker span { display: block; margin-top: 15px; color: #e8cd4f; font-size: 17px; letter-spacing: .15em; line-height: 1.3; }
+.about-marker img { position: relative; z-index: 1; display: block; width: min(100%, 250px); height: auto; margin: auto; object-fit: contain; }
 .prose h2 { margin: 11px 0 17px; color: #16363d; font-size: clamp(29px,3.5vw,39px); font-weight: 650; letter-spacing: -.04em; line-height: 1.15; }
 .prose p { color: #637373; font-size: 13px; line-height: 1.9; }
 .editable-callout { display: flex; align-items: center; gap: 12px; margin-top: 24px; border-left: 3px solid #e2bd39; padding: 13px 15px; background: #f0f2ed; color: #0b7e97; }
@@ -800,6 +801,7 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   .section-intro p { font-size: 12px; }
   .about-grid,.values-grid { grid-template-columns: 1fr; gap: 32px; }
   .about-marker { min-height: 240px; }
+  .about-marker img { width: min(100%, 205px); }
   .values-grid h2 { font-size: 32px; }
   .org-wrap { grid-template-columns: 1fr 1fr; gap: 12px; }
   .org-lead { grid-column: 1 / -1; margin-bottom: 28px; }
