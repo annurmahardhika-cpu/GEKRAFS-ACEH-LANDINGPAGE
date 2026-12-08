@@ -1520,8 +1520,8 @@ body { background: var(--paper); color: var(--ink); }
 .gallery-public-nav nav a { color: #555e75; font-size: 11px; }
 .gallery-public-nav nav a.current { color: var(--gekrafs-primary); }
 .gallery-official { color: #737c8e; font-size: 10px; }
-.gallery-public-main { max-width: 1240px; }
-.gallery-public-hero { min-height: 475px; padding: 108px 0 75px; background: var(--gekrafs-primary-dark); }
+.gallery-public-main { width: 100%; max-width: none; }
+.gallery-public-hero { min-height: 475px; padding: 108px max(8.5vw, 34px) 75px; background: var(--gekrafs-primary-dark); }
 .gallery-public-hero::after { border-color: rgba(255,255,255,.12); }
 .gallery-kicker { color: #667196; font-size: 9px; letter-spacing: .18em; }
 .gallery-public-hero .gallery-kicker { color: #e4ce69; }
