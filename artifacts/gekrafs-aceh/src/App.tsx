@@ -109,8 +109,18 @@ function PageState({ loading, error, empty, children }: { loading?: boolean; err
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 20);
   const [location] = useLocation();
-  return <header className="site-header">
+  useEffect(() => {
+    const updateScrollState = () => {
+      const next = window.scrollY > 20;
+      setIsScrolled((current) => current === next ? current : next);
+    };
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, []);
+  return <header className={`site-header${isScrolled ? ' is-scrolled' : ''}`}>
     <div className="topline"><div className="wrap topline-inner"><span>Ruang bersama ekonomi kreatif Aceh</span><span className="topline-note">Gerakan Ekonomi Kreatif Nasional</span></div></div>
     <div className="wrap nav-wrap">
       <Link href="/" className="brand" aria-label="GEKRAFS Aceh, beranda" data-testid="link-brand">
