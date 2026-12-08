@@ -384,7 +384,7 @@
 
 /* GEKRAFS Aceh editorial site */
 :root {
-  --site-header-height: 80px;
+  --site-header-height: 83px;
   --gekrafs-primary: #030c58;
   --gekrafs-primary-hover: #020943;
   --gekrafs-primary-dark: #020741;
@@ -609,7 +609,7 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   .leadership-member-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
-  :root { --site-header-height: 70px; }
+  :root { --site-header-height: 73px; }
   .leadership-member-grid { grid-template-columns: 1fr; }
   .leadership-member-card { min-height: 126px; }
   .leadership-term-heading,.admin-term-heading { align-items: flex-start; flex-direction: column; }
