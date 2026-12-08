@@ -10,11 +10,12 @@ import {
   ShieldCheck, UserRound, UserPlus, RotateCcw, History, Mail, Ban,
 } from 'lucide-react';
 import {
-  getGetAdminAuditEventsQueryKey, getGetAdminContentQueryKey, getGetAdminDashboardQueryKey, getGetAdminUsersQueryKey, getGetPublicContentQueryKey,
+  getGetAdminAuditEventsQueryKey, getGetAdminContentQueryKey, getGetAdminDashboardQueryKey, getGetAdminLeadershipQueryKey, getGetAdminUsersQueryKey, getGetPublicContentQueryKey, getGetPublicLeadershipQueryKey,
   useCreateAdminContent, useCreateAdminInvitation, useDeleteAdminContent, useGetAdminAuditEvents, useGetAdminContent, useGetAdminDashboard,
   useGetAdminUsers, useGetAdminContactSubmissions, useGetPublicContent, useHealthCheck, useRevokeAdminInvitation, useSubmitContact, useUpdateAdminContent, useUpdateAdminUser,
+  useCreateLeadershipTerm, useUpdateLeadershipTerm, useCreateLeadershipMember, useUpdateLeadershipMember, useGetAdminLeadership, useGetPublicLeadership,
 } from '@workspace/api-client-react';
-import type { AdminRole, AdminUser, ContentInput, ContentItem, ContentStatus, ContentType } from '@workspace/api-client-react';
+import type { AdminRole, AdminUser, ContentInput, ContentItem, ContentStatus, ContentType, LeadershipTerm, LeadershipMember, LeadershipStatus, LeadershipTermInput, LeadershipMemberInput } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -105,6 +106,10 @@ function PageState({ loading, error, empty, children }: { loading?: boolean; err
   if (error) return <div className="notice notice-error" role="alert"><CircleAlert size={19} /> Informasi belum dapat dimuat. Silakan coba kembali.</div>;
   if (empty) return <div className="notice">Belum ada konten untuk ditampilkan.</div>;
   return <>{children}</>;
+}
+
+function leadershipStatusLabel(status: LeadershipStatus) {
+  return ({ draft: 'Konsep', published: 'Terbit', archived: 'Diarsipkan' })[status];
 }
 
 function Header() {
@@ -229,9 +234,30 @@ function AboutPage() {
 }
 
 function StructurePage() {
-  const { items, isLoading, error } = usePublicItems('person');
+  const leadership = useGetPublicLeadership();
+  const terms = [...(leadership.data?.terms || [])].filter((term) => term.status === 'published' || term.status === 'archived').sort((a, b) => a.sortOrder - b.sortOrder);
+  const legacyProfiles = leadership.data?.legacyProfiles || [];
+  const dateRange = (startsOn?: string | null, endsOn?: string | null) => {
+    const format = (value?: string | null) => value ? new Date(value).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' }) : '';
+    return [format(startsOn), format(endsOn)].filter(Boolean).join(' — ') || 'Masa kepengurusan belum dicantumkan';
+  };
   return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="STRUKTUR ORGANISASI" title="Saling melengkapi, bergerak sebagai satu." summary="Halaman ini menampilkan data susunan organisasi yang telah disetujui dan diterbitkan melalui CMS."/></div></div>
-    <section className="section-pad"><div className="wrap"><PageState loading={isLoading} error={error}>{items.length ? <div className="person-grid">{items.map((person) => <article className="org-card" key={person.id}>{person.imageUrl ? <img className="org-photo" src={person.imageUrl} alt={`Foto ${person.title}`}/> : <div className="org-avatar" aria-hidden="true">{person.title.slice(0, 1).toUpperCase()}</div>}<span className="org-level">{person.category || 'Posisi belum dicantumkan'}</span><h3>{person.title}</h3><p>{person.body || 'Biografi belum tersedia.'}</p></article>)}</div> : <div className="structure-empty"><CircleAlert size={22}/><h2>Susunan pengurus belum tersedia</h2><p>Nama, jabatan, dan urutan pengurus akan ditampilkan setelah data resmi dimasukkan dan diterbitkan.</p></div>}</PageState><div className="structure-caption"><CircleAlert size={17}/> Susunan organisasi hanya ditampilkan dari data yang telah diterbitkan melalui CMS.</div></div></section>
+    <section className="section-pad"><div className="wrap">
+      {leadership.isLoading ? <PageState loading/> : leadership.error ? <div className="notice notice-error" role="alert"><CircleAlert size={18}/>Data struktur belum dapat dimuat. Silakan muat ulang halaman.</div> : <>
+        {terms.length ? <div className="leadership-terms">{terms.map((term) => {
+          const members = [...term.members].filter((member) => member.status === 'published' || (term.status === 'archived' && member.status === 'archived')).sort((a, b) => a.hierarchyLevel - b.hierarchyLevel || a.sortOrder - b.sortOrder);
+          return <section className="leadership-term" key={term.id} data-testid={`section-leadership-term-${term.id}`}>
+            <header className="leadership-term-heading"><div><span className="eyebrow">{term.status === 'published' ? 'PERIODE TERBIT' : 'ARSIP PERIODE'}</span><h2 data-testid={`text-term-name-${term.id}`}>{term.name}</h2><p>{dateRange(term.startsOn, term.endsOn)}</p></div><span className={`status-badge status-${term.status}`} data-testid={`status-term-${term.id}`}>{leadershipStatusLabel(term.status)}</span></header>
+            {members.length ? <div className="leadership-member-grid">{members.map((member) => <article className="leadership-member-card" key={member.id} data-testid={`card-leadership-member-${member.id}`}>
+              {member.photoUrl ? <img className="leadership-photo" src={member.photoUrl} alt={`Foto ${member.name}`} data-testid={`img-member-${member.id}`}/> : <div className="leadership-avatar" aria-hidden="true">{member.name.slice(0, 1).toUpperCase()}</div>}
+              <div className="leadership-member-copy"><span className="org-level">{member.role || 'Jabatan belum dicantumkan'}</span><span className="member-hierarchy">Tingkat {member.hierarchyLevel}</span><h3 data-testid={`text-member-name-${member.id}`}>{member.name}</h3>{member.division && <span className="member-division">{member.division}</span>}{member.bio && <p>{member.bio}</p>}</div>
+            </article>)}</div> : <div className="notice">Belum ada anggota pada periode ini.</div>}
+          </section>;
+        })}</div> : <div className="structure-empty"><CircleAlert size={22}/><h2>Susunan pengurus belum tersedia</h2><p>Periode dan anggota akan tampil setelah data resmi diterbitkan.</p></div>}
+        {legacyProfiles.length > 0 && <section className="legacy-profiles" data-testid="section-legacy-profiles"><div className="section-heading"><div><span className="eyebrow">PROFIL LAMA</span><h2>Profil terbit <em>tanpa periode.</em></h2></div><span className="legacy-label">Data CMS lama</span></div><p className="legacy-intro">Profil ini berasal dari konten pengurus yang sudah diterbitkan sebelum data periode dikelola. Profil ditampilkan terpisah karena belum dipetakan ke periode kepengurusan.</p><div className="leadership-member-grid">{legacyProfiles.map((person) => <article className="leadership-member-card legacy-card" key={person.id} data-testid={`card-legacy-profile-${person.id}`}>{person.imageUrl ? <img className="leadership-photo" src={person.imageUrl} alt={`Foto ${person.title}`}/> : <div className="leadership-avatar" aria-hidden="true">{person.title.slice(0, 1).toUpperCase()}</div>}<div className="leadership-member-copy"><span className="org-level">{person.category || 'Profil lama'}</span><h3>{person.title}</h3>{person.body && <p>{person.body}</p>}</div></article>)}</div></section>}
+      </>}
+      <div className="structure-caption"><CircleAlert size={17}/> Susunan organisasi hanya menampilkan data yang dikelola dan diterbitkan melalui CMS.</div>
+    </div></section>
   </Layout>;
 }
 
@@ -375,6 +401,7 @@ function AdminPage() {
       </PageState>
       {role === 'super_admin' && <ContactInbox/>}
       {role === 'super_admin' && <AdminAccessPanel currentUserId={user?.id}/>}
+      {(role === 'super_admin' || role === 'editor') && <LeadershipManager role={role}/>}
       <section className="admin-content"><div className="admin-section-title"><div><span className="eyebrow">PERPUSTAKAAN CMS</span><h2>Semua konten</h2></div><button type="button" className="refresh-button" onClick={() => { content.refetch(); dashboard.refetch(); }} data-testid="button-refresh-content">Muat ulang</button></div><div className="content-filters"><label className="search-field"><span className="sr-only">Cari konten</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul konten..." data-testid="input-search-content"/></label><label><span className="sr-only">Saring status</span><select value={filter} onChange={(event) => setFilter(event.target.value as ContentStatus | '')} data-testid="select-content-status"><option value="">Semua status</option><option value="draft">Konsep</option><option value="review">Dalam tinjauan</option><option value="published">Terbit</option><option value="archived">Diarsipkan</option></select></label></div>
         {content.error && <PageState error={content.error}/>}
         {content.isLoading && <PageState loading/>}
@@ -515,6 +542,140 @@ function AdminAccessPanel({ currentUserId }: { currentUserId?: string }) {
       {auditQuery.isLoading ? <div className="access-skeleton" aria-label="Memuat jejak audit"><i/><i/><i/></div> : auditQuery.error ? <div className="access-inline-error" role="alert"><span>Jejak audit belum dapat dimuat.</span><button type="button" onClick={() => auditQuery.refetch()} data-testid="button-retry-admin-audit">Coba lagi</button></div> : auditQuery.data?.length ? <div className="audit-list">{auditQuery.data.map((event) => <article className="audit-event" key={event.id} data-testid={`row-admin-audit-${event.id}`}><span className={`audit-outcome outcome-${event.outcome}`}><i/></span><div className="audit-event-main"><div className="audit-event-top"><strong>{auditActionText(event.action)}</strong><time>{new Date(event.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time></div><p>{event.targetType}{event.targetId ? ` · ${event.targetId}` : ''} <span>oleh {event.actorUserId}</span></p>{(Object.keys(event.details || {}).length > 0 || event.beforeState || event.afterState) && <details><summary data-testid={`button-audit-details-${event.id}`}>Lihat rincian</summary><pre>{JSON.stringify({ sebelum: event.beforeState, sesudah: event.afterState, rincian: event.details }, null, 2)}</pre></details>}</div><span className={`audit-result result-${event.outcome}`}>{event.outcome === 'success' ? 'Berhasil' : event.outcome === 'failed' ? 'Gagal' : 'Menunggu'}</span></article>)}</div> : <div className="access-empty" data-testid="state-empty-admin-audit"><History size={19}/><span><strong>Belum ada peristiwa audit</strong><small>Perubahan akses dan publikasi akan tercatat di sini.</small></span></div>}
     </div>
     {confirmation && <div className="dialog-scrim invite-confirm-scrim" role="presentation"><section className="content-dialog invite-confirm" role="alertdialog" aria-modal="true" aria-labelledby="invite-confirm-title"><div className="dialog-heading"><div><span className="eyebrow">KONFIRMASI PENGIRIMAN</span><h2 id="invite-confirm-title">Periksa undangan</h2></div><button type="button" className="icon-button" aria-label="Tutup konfirmasi" onClick={() => setConfirmation(null)} disabled={createInvitation.isPending} data-testid="button-close-invitation-confirm"><X/></button></div><p>Undangan akan dikirim melalui email dan memberikan akses CMS dengan rincian berikut:</p><dl><div><dt>Penerima</dt><dd data-testid="text-confirm-invite-email">{confirmation.email}</dd></div><div><dt>Peran</dt><dd data-testid="text-confirm-invite-role">{roleText(confirmation.role)}</dd></div></dl><div className="invite-warning"><CircleAlert size={17}/><span>Pastikan alamat penerima dan peran sudah benar. Tindakan ini akan mengirim email undangan.</span></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setConfirmation(null)} disabled={createInvitation.isPending} data-testid="button-cancel-invitation">Kembali</button><button type="button" className="button button-dark" onClick={sendInvitation} disabled={createInvitation.isPending} data-testid="button-confirm-invitation">{createInvitation.isPending ? 'Mengirim undangan…' : 'Konfirmasi & kirim'}</button></div></section></div>}
+  </section>;
+}
+
+function LeadershipManager({ role }: { role: AdminRole }) {
+  const query = useGetAdminLeadership();
+  const queryClient = useQueryClient();
+  const createTerm = useCreateLeadershipTerm();
+  const updateTerm = useUpdateLeadershipTerm();
+  const createMember = useCreateLeadershipMember();
+  const updateMember = useUpdateLeadershipMember();
+  const [termEditor, setTermEditor] = useState<LeadershipTerm | 'new' | null>(null);
+  const [memberEditor, setMemberEditor] = useState<{ member: LeadershipMember | null; termId: number } | null>(null);
+  const [message, setMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const unauthorized = [query.error, createTerm.error, updateTerm.error, createMember.error, updateMember.error].some((err) => [401, 403].includes((err as { status?: number } | null)?.status || 0));
+  const invalidate = async () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: getGetAdminLeadershipQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getGetPublicLeadershipQueryKey() }),
+  ]);
+  const prepareAction = () => { setMessage(''); setErrorMessage(''); };
+  const submitTerm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const input: LeadershipTermInput = {
+      name: String(form.get('name') || '').trim(),
+      startsOn: String(form.get('startsOn') || '') || null,
+      endsOn: String(form.get('endsOn') || '') || null,
+      sortOrder: Number(form.get('sortOrder') || 0),
+    };
+    prepareAction();
+    const success = async () => { await invalidate(); setTermEditor(null); setMessage('Periode kepengurusan berhasil disimpan.'); };
+    const failure = () => setErrorMessage('Perubahan periode gagal disimpan. Periksa akses dan coba kembali.');
+    if (termEditor && termEditor !== 'new') {
+      updateTerm.mutate({ termId: termEditor.id, data: input }, { onSuccess: success, onError: failure });
+    } else createTerm.mutate({ data: input }, { onSuccess: success, onError: failure });
+  };
+  const submitMember = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!memberEditor) return;
+    const form = new FormData(event.currentTarget);
+    const input: LeadershipMemberInput = {
+      name: String(form.get('name') || '').trim(),
+      role: String(form.get('role') || '').trim() || null,
+      division: String(form.get('division') || '').trim() || null,
+      photoUrl: String(form.get('photoUrl') || '').trim() || null,
+      bio: String(form.get('bio') || '').trim() || null,
+      hierarchyLevel: Number(form.get('hierarchyLevel') || 0),
+      sortOrder: Number(form.get('sortOrder') || 0),
+    };
+    prepareAction();
+    const success = async () => { await invalidate(); setMemberEditor(null); setMessage('Data anggota berhasil disimpan.'); };
+    const failure = () => setErrorMessage('Perubahan anggota gagal disimpan. Periksa akses dan coba kembali.');
+    if (memberEditor.member) updateMember.mutate({ memberId: memberEditor.member.id, data: input }, { onSuccess: success, onError: failure });
+    else createMember.mutate({ termId: memberEditor.termId, data: input }, { onSuccess: success, onError: failure });
+  };
+  const setTermStatus = (term: LeadershipTerm, status: LeadershipStatus) => {
+    prepareAction();
+    updateTerm.mutate({ termId: term.id, data: { status } }, {
+      onSuccess: async () => { await invalidate(); setMessage(`Status periode “${term.name}” diubah menjadi ${leadershipStatusLabel(status).toLowerCase()}.`); },
+      onError: () => setErrorMessage('Status periode gagal diubah. Periksa akses dan coba kembali.'),
+    });
+  };
+  const setMemberStatus = (member: LeadershipMember, status: LeadershipStatus) => {
+    prepareAction();
+    updateMember.mutate({ memberId: member.id, data: { status } }, {
+      onSuccess: async () => { await invalidate(); setMessage(`Status anggota “${member.name}” diubah menjadi ${leadershipStatusLabel(status).toLowerCase()}.`); },
+      onError: () => setErrorMessage('Status anggota gagal diubah. Periksa akses dan coba kembali.'),
+    });
+  };
+  const moveTerm = (term: LeadershipTerm, direction: number) => {
+    const ordered = [...terms];
+    const index = ordered.findIndex((item) => item.id === term.id);
+    const neighbor = ordered[index + direction];
+    if (!neighbor) return;
+    prepareAction();
+    const [firstOrder, secondOrder] = term.sortOrder === neighbor.sortOrder
+      ? direction < 0 ? [Math.max(0, term.sortOrder - 1), neighbor.sortOrder + 1] : [term.sortOrder + 1, Math.max(0, neighbor.sortOrder - 1)]
+      : [neighbor.sortOrder, term.sortOrder];
+    Promise.all([
+      updateTerm.mutateAsync({ termId: term.id, data: { sortOrder: firstOrder } }),
+      updateTerm.mutateAsync({ termId: neighbor.id, data: { sortOrder: secondOrder } }),
+    ]).then(async () => { await invalidate(); setMessage('Urutan periode diperbarui.'); }).catch(() => setErrorMessage('Urutan periode gagal diperbarui. Periksa akses dan coba kembali.'));
+  };
+  const moveMember = (member: LeadershipMember, direction: number) => {
+    const ordered = membersFor(member.termId).filter((item) => item.hierarchyLevel === member.hierarchyLevel);
+    const index = ordered.findIndex((item) => item.id === member.id);
+    const neighbor = ordered[index + direction];
+    if (!neighbor) return;
+    prepareAction();
+    const [firstOrder, secondOrder] = member.sortOrder === neighbor.sortOrder
+      ? direction < 0 ? [Math.max(0, member.sortOrder - 1), neighbor.sortOrder + 1] : [member.sortOrder + 1, Math.max(0, neighbor.sortOrder - 1)]
+      : [neighbor.sortOrder, member.sortOrder];
+    Promise.all([
+      updateMember.mutateAsync({ memberId: member.id, data: { sortOrder: firstOrder } }),
+      updateMember.mutateAsync({ memberId: neighbor.id, data: { sortOrder: secondOrder } }),
+    ]).then(async () => { await invalidate(); setMessage('Urutan anggota diperbarui.'); }).catch(() => setErrorMessage('Urutan anggota gagal diperbarui. Periksa akses dan coba kembali.'));
+  };
+  const busy = createTerm.isPending || updateTerm.isPending || createMember.isPending || updateMember.isPending;
+  const terms = [...(query.data?.terms || [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  const membersFor = (termId: number) => [...(query.data?.members || [])].filter((member) => member.termId === termId).sort((a, b) => a.hierarchyLevel - b.hierarchyLevel || a.sortOrder - b.sortOrder);
+  return <section className="admin-content leadership-admin" data-testid="section-admin-leadership">
+    <div className="admin-section-title"><div><span className="eyebrow">DATA RESMI ORGANISASI</span><h2>Periode & susunan pengurus</h2><p>Kelola periode, anggota, dan status publikasi. Data publik hanya mengikuti status terbit.</p></div><button type="button" className="button button-dark" onClick={() => { prepareAction(); setTermEditor('new'); }} data-testid="button-create-term"><Plus size={16}/> Periode baru</button></div>
+    {unauthorized && <div className="notice notice-error" role="alert" data-testid="status-leadership-unauthorized"><CircleAlert size={18}/> Akses ditolak. Sesi ini tidak memiliki izin untuk mengelola susunan pengurus. Tidak ada perubahan yang disimpan.</div>}
+    {errorMessage && !unauthorized && <div className="notice notice-error" role="alert" data-testid="status-leadership-error"><CircleAlert size={18}/>{errorMessage}</div>}
+    {message && <div className="notice notice-success" role="status" data-testid="status-leadership-success"><Check size={18}/>{message}</div>}
+    {query.isLoading ? <div className="leadership-skeleton" role="status" data-testid="status-leadership-loading"><i/><i/><i/></div> : query.error ? <div className="notice notice-error" role="alert"><CircleAlert size={18}/>Data periode belum dapat dimuat. <button type="button" className="text-button" onClick={() => query.refetch()} data-testid="button-retry-leadership">Coba lagi</button></div> : terms.length === 0 ? <div className="leadership-empty" data-testid="empty-leadership"><span className="empty-mark">01</span><div><h3>Belum ada periode kepengurusan</h3><p>Buat periode resmi terlebih dahulu, lalu tambahkan anggotanya.</p></div><button type="button" className="quiet-button" onClick={() => setTermEditor('new')} data-testid="button-empty-create-term">Buat periode</button></div> : <div className="admin-term-list">{terms.map((term) => {
+      const members = membersFor(term.id);
+      return <article className="admin-term-card" key={term.id} data-testid={`card-admin-term-${term.id}`}>
+        <header className="admin-term-heading"><div><span className={`status-badge status-${term.status}`} data-testid={`status-admin-term-${term.id}`}>{leadershipStatusLabel(term.status)}</span><h3>{term.name}</h3><p>{[term.startsOn, term.endsOn].filter(Boolean).join(' — ') || 'Tanggal periode belum diisi'} <span>Urutan {term.sortOrder}</span></p></div><div className="admin-row-actions">
+          <button type="button" onClick={() => moveTerm(term, -1)} aria-label={`Naikkan urutan ${term.name}`} data-testid={`button-term-up-${term.id}`}>Naik</button><button type="button" onClick={() => moveTerm(term, 1)} aria-label={`Turunkan urutan ${term.name}`} data-testid={`button-term-down-${term.id}`}>Turun</button>
+          <button type="button" onClick={() => setTermEditor(term)} data-testid={`button-edit-term-${term.id}`}>Sunting</button>
+          {role === 'super_admin' && term.status !== 'published' && <button type="button" onClick={() => setTermStatus(term, 'published')} data-testid={`button-publish-term-${term.id}`}>Terbitkan</button>}
+          {role === 'super_admin' && term.status !== 'archived' && <button type="button" className="archive-action" onClick={() => setTermStatus(term, 'archived')} data-testid={`button-archive-term-${term.id}`}>Arsipkan</button>}
+          {term.status === 'archived' && <button type="button" onClick={() => setTermStatus(term, 'draft')} data-testid={`button-restore-term-${term.id}`}>Pulihkan ke konsep</button>}
+        </div></header>
+        <div className="admin-members-heading"><div><strong>Anggota</strong><span>{members.length} tercatat</span></div><button type="button" className="text-button" onClick={() => setMemberEditor({ member: null, termId: term.id })} data-testid={`button-create-member-${term.id}`}><Plus size={15}/> Tambah anggota</button></div>
+        {members.length ? <div className="admin-member-list">{members.map((member) => <div className="admin-member-row" key={member.id} data-testid={`row-leadership-member-${member.id}`}>
+          <div className="admin-member-identity">{member.photoUrl ? <img src={member.photoUrl} alt="" /> : <span>{member.name.slice(0, 1).toUpperCase()}</span>}<div><strong>{member.name}</strong><small>{member.role || 'Jabatan belum diisi'}{member.division ? ` · ${member.division}` : ''}</small></div></div>
+          <div className="member-order">Tingkat {member.hierarchyLevel} · Urutan {member.sortOrder}</div><span className={`status-badge status-${member.status}`}>{leadershipStatusLabel(member.status)}</span>
+          <div className="admin-row-actions"><button type="button" onClick={() => moveMember(member, -1)} aria-label={`Naikkan urutan ${member.name}`} data-testid={`button-member-up-${member.id}`}>Naik</button><button type="button" onClick={() => moveMember(member, 1)} aria-label={`Turunkan urutan ${member.name}`} data-testid={`button-member-down-${member.id}`}>Turun</button><button type="button" onClick={() => setMemberEditor({ member, termId: term.id })} data-testid={`button-edit-member-${member.id}`}>Sunting</button>
+            {role === 'super_admin' && member.status !== 'published' && <button type="button" onClick={() => setMemberStatus(member, 'published')} data-testid={`button-publish-member-${member.id}`}>Terbitkan</button>}
+            {role === 'super_admin' && member.status !== 'archived' && <button type="button" className="archive-action" onClick={() => setMemberStatus(member, 'archived')} data-testid={`button-archive-member-${member.id}`}>Arsipkan</button>}
+            {member.status === 'archived' && <button type="button" onClick={() => setMemberStatus(member, 'draft')} data-testid={`button-restore-member-${member.id}`}>Pulihkan</button>}</div>
+        </div>)}</div> : <p className="admin-no-members">Belum ada anggota pada periode ini.</p>}
+      </article>;
+    })}</div>}
+    {(termEditor !== null || memberEditor !== null) && <div className="dialog-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setTermEditor(null); setMemberEditor(null); } }}>
+      {termEditor !== null && <section className="content-dialog leadership-dialog" role="dialog" aria-modal="true" aria-labelledby="leadership-dialog-title"><div className="dialog-heading"><div><span className="eyebrow">{termEditor === 'new' ? 'PERIODE BARU' : 'DATA PERIODE'}</span><h2 id="leadership-dialog-title">{termEditor === 'new' ? 'Buat periode' : 'Sunting periode'}</h2></div><button type="button" className="icon-button" onClick={() => setTermEditor(null)} aria-label="Tutup dialog" data-testid="button-close-term-dialog"><X/></button></div>
+        <form onSubmit={submitTerm}><div className="dialog-fields"><label className="span-two">Nama periode<input name="name" required maxLength={180} defaultValue={termEditor === 'new' ? '' : termEditor.name} placeholder="Contoh: Masa kepengurusan" data-testid="input-term-name"/></label><label>Tanggal mulai<input name="startsOn" type="date" defaultValue={termEditor === 'new' ? '' : termEditor.startsOn?.slice(0, 10) || ''} data-testid="input-term-start"/></label><label>Tanggal selesai<input name="endsOn" type="date" defaultValue={termEditor === 'new' ? '' : termEditor.endsOn?.slice(0, 10) || ''} data-testid="input-term-end"/></label><label>Urutan periode<input name="sortOrder" type="number" min="0" required defaultValue={termEditor === 'new' ? terms.length : termEditor.sortOrder} data-testid="input-term-order"/></label></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setTermEditor(null)} disabled={busy}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-term">{busy ? 'Menyimpan...' : 'Simpan periode'}</button></div></form>
+      </section>}
+      {memberEditor && <section className="content-dialog leadership-dialog" role="dialog" aria-modal="true" aria-labelledby="member-dialog-title"><div className="dialog-heading"><div><span className="eyebrow">{memberEditor.member ? 'DATA ANGGOTA' : 'ANGGOTA BARU'}</span><h2 id="member-dialog-title">{memberEditor.member ? 'Sunting anggota' : 'Tambah anggota'}</h2></div><button type="button" className="icon-button" onClick={() => setMemberEditor(null)} aria-label="Tutup dialog" data-testid="button-close-member-dialog"><X/></button></div>
+        <form onSubmit={submitMember}><div className="dialog-fields"><label className="span-two">Nama lengkap<input name="name" required maxLength={180} defaultValue={memberEditor.member?.name || ''} data-testid="input-member-name"/></label><label>Jabatan<input name="role" maxLength={180} defaultValue={memberEditor.member?.role || ''} data-testid="input-member-role"/></label><label>Divisi<input name="division" maxLength={180} defaultValue={memberEditor.member?.division || ''} data-testid="input-member-division"/></label><label>Hierarki<input name="hierarchyLevel" type="number" min="0" max="100" required defaultValue={memberEditor.member?.hierarchyLevel ?? 0} data-testid="input-member-hierarchy"/></label><label>Urutan anggota<input name="sortOrder" type="number" min="0" required defaultValue={memberEditor.member?.sortOrder ?? membersFor(memberEditor.termId).length} data-testid="input-member-order"/></label><label className="span-two">URL foto<input name="photoUrl" type="url" maxLength={2000} defaultValue={memberEditor.member?.photoUrl || ''} placeholder="https://" data-testid="input-member-photo-url"/></label><label className="span-two">Biografi<textarea name="bio" rows={4} defaultValue={memberEditor.member?.bio || ''} data-testid="input-member-bio"/></label></div><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => setMemberEditor(null)} disabled={busy}>Batal</button><button type="submit" className="button button-dark" disabled={busy} data-testid="button-save-member">{busy ? 'Menyimpan...' : 'Simpan anggota'}</button></div></form>
+      </section>}
+    </div>}
   </section>;
 }
 

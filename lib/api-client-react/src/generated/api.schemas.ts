@@ -361,6 +361,15 @@ export interface PublicAlbumResponse {
   photos: PublicGalleryPhoto[];
 }
 
+export type LeadershipStatus = typeof LeadershipStatus[keyof typeof LeadershipStatus];
+
+
+export const LeadershipStatus = {
+  draft: 'draft',
+  published: 'published',
+  archived: 'archived',
+} as const;
+
 export interface ContentInput {
   type: ContentType;
   /**
@@ -421,6 +430,148 @@ export interface ContentUpdate {
      */
   category?: string | null;
   status?: ContentStatus;
+}
+
+export interface LeadershipTerm {
+  id: number;
+  name: string;
+  /** @nullable */
+  startsOn?: string | null;
+  /** @nullable */
+  endsOn?: string | null;
+  status: LeadershipStatus;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadershipTermInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /** @nullable */
+  startsOn?: string | null;
+  /** @nullable */
+  endsOn?: string | null;
+  /** @minimum 0 */
+  sortOrder?: number;
+}
+
+export interface LeadershipTermUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name?: string;
+  /** @nullable */
+  startsOn?: string | null;
+  /** @nullable */
+  endsOn?: string | null;
+  status?: LeadershipStatus;
+  /** @minimum 0 */
+  sortOrder?: number;
+}
+
+export interface LeadershipMember {
+  id: number;
+  termId: number;
+  name: string;
+  /** @nullable */
+  role?: string | null;
+  /** @nullable */
+  division?: string | null;
+  /** @nullable */
+  photoUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  hierarchyLevel: number;
+  sortOrder: number;
+  status: LeadershipStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadershipMemberInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @maxLength 180
+     * @nullable
+     */
+  role?: string | null;
+  /**
+     * @maxLength 180
+     * @nullable
+     */
+  division?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  hierarchyLevel?: number;
+  /** @minimum 0 */
+  sortOrder?: number;
+}
+
+export interface LeadershipMemberUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name?: string;
+  /**
+     * @maxLength 180
+     * @nullable
+     */
+  role?: string | null;
+  /**
+     * @maxLength 180
+     * @nullable
+     */
+  division?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  photoUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  hierarchyLevel?: number;
+  /** @minimum 0 */
+  sortOrder?: number;
+  status?: LeadershipStatus;
+}
+
+export type PublicLeadershipMember = LeadershipMember;
+
+export type PublicLeadershipTerm = LeadershipTerm & {
+  members: PublicLeadershipMember[];
+};
+
+export interface AdminLeadership {
+  terms: LeadershipTerm[];
+  members: LeadershipMember[];
+}
+
+export interface PublicLeadership {
+  terms: PublicLeadershipTerm[];
+  legacyProfiles: ContentItem[];
 }
 
 export interface DashboardSummary {

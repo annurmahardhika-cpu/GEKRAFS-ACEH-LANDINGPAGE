@@ -33,6 +33,7 @@ import type {
   AdminAuditEvent,
   AdminInvitation,
   AdminInvitationInput,
+  AdminLeadership,
   AdminMediaFileReplacementInput,
   AdminMediaInput,
   AdminMediaItem,
@@ -53,7 +54,14 @@ import type {
   GetAdminMediaParams,
   GetPublicContentParams,
   HealthStatus,
+  LeadershipMember,
+  LeadershipMemberInput,
+  LeadershipMemberUpdate,
+  LeadershipTerm,
+  LeadershipTermInput,
+  LeadershipTermUpdate,
   PublicAlbumResponse,
+  PublicLeadership,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -294,6 +302,563 @@ export function useGetPublicContent<TData = Awaited<ReturnType<typeof getPublicC
 
 
 
+
+export const getGetPublicLeadershipUrl = () => {
+
+
+
+
+  return `/api/public/leadership`
+}
+
+/**
+ * @summary Susunan terbit dan profil pengurus lama
+ */
+export const getPublicLeadership = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicLeadership> => {
+
+  return customFetch<PublicLeadership>(getGetPublicLeadershipUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicLeadershipQueryKey = () => {
+    return [
+    `/api/public/leadership`
+    ] as const;
+    }
+
+
+export const getGetPublicLeadershipQueryOptions = <TData = Awaited<ReturnType<typeof getPublicLeadership>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicLeadershipQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicLeadership>>> = ({ signal }) => getPublicLeadership({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicLeadershipQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicLeadership>>>
+export type GetPublicLeadershipQueryError = ErrorType<unknown>
+
+
+export function useGetPublicLeadership<TData = Awaited<ReturnType<typeof getPublicLeadership>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicLeadership>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicLeadership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicLeadership<TData = Awaited<ReturnType<typeof getPublicLeadership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicLeadership>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicLeadership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicLeadership<TData = Awaited<ReturnType<typeof getPublicLeadership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Susunan terbit dan profil pengurus lama
+ */
+
+export function useGetPublicLeadership<TData = Awaited<ReturnType<typeof getPublicLeadership>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicLeadershipQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminLeadershipUrl = () => {
+
+
+
+
+  return `/api/admin/leadership`
+}
+
+/**
+ * @summary Daftar periode dan anggota untuk CMS
+ */
+export const getAdminLeadership = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminLeadership> => {
+
+  return customFetch<AdminLeadership>(getGetAdminLeadershipUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminLeadershipQueryKey = () => {
+    return [
+    `/api/admin/leadership`
+    ] as const;
+    }
+
+
+export const getGetAdminLeadershipQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLeadership>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminLeadershipQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminLeadership>>> = ({ signal }) => getAdminLeadership({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminLeadershipQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminLeadership>>>
+export type GetAdminLeadershipQueryError = ErrorType<void>
+
+
+export function useGetAdminLeadership<TData = Awaited<ReturnType<typeof getAdminLeadership>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminLeadership>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminLeadership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminLeadership<TData = Awaited<ReturnType<typeof getAdminLeadership>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminLeadership>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminLeadership>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminLeadership<TData = Awaited<ReturnType<typeof getAdminLeadership>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar periode dan anggota untuk CMS
+ */
+
+export function useGetAdminLeadership<TData = Awaited<ReturnType<typeof getAdminLeadership>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeadership>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminLeadershipQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateLeadershipTermUrl = () => {
+
+
+
+
+  return `/api/admin/leadership/terms`
+}
+
+/**
+ * @summary Membuat periode kepengurusan
+ */
+export const createLeadershipTerm = async (leadershipTermInput: LeadershipTermInput, options?: Parameters<typeof customFetch>[1]): Promise<LeadershipTerm> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LeadershipTerm>(getCreateLeadershipTermUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(leadershipTermInput)
+  }
+);}
+
+
+
+
+
+export const getCreateLeadershipTermMutationKey = () => ['createLeadershipTerm'] as const;
+
+export const getCreateLeadershipTermMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeadershipTerm>>, TError,CreateLeadershipTermMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLeadershipTerm>>, TError,CreateLeadershipTermMutationVariables, TContext> => {
+
+const mutationKey = getCreateLeadershipTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLeadershipTerm>>, CreateLeadershipTermMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLeadershipTerm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLeadershipTermMutationResult = NonNullable<Awaited<ReturnType<typeof createLeadershipTerm>>>
+    export type CreateLeadershipTermMutationBody = BodyType<LeadershipTermInput>
+    export type CreateLeadershipTermMutationError = ErrorType<void>
+    export type CreateLeadershipTermMutationVariables = {data: BodyType<LeadershipTermInput>}
+
+    /**
+ * @summary Membuat periode kepengurusan
+ */
+export const useCreateLeadershipTerm = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeadershipTerm>>, TError,CreateLeadershipTermMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLeadershipTerm>>,
+        TError,
+        CreateLeadershipTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLeadershipTermMutationOptions(options), queryClient);
+    }
+
+export const getUpdateLeadershipTermUrl = (termId: number,) => {
+
+
+
+
+  return `/api/admin/leadership/terms/${termId}`
+}
+
+/**
+ * @summary Memperbarui atau mengarsipkan periode
+ */
+export const updateLeadershipTerm = async (termId: number,
+    leadershipTermUpdate: LeadershipTermUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LeadershipTerm> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LeadershipTerm>(getUpdateLeadershipTermUrl(termId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(leadershipTermUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateLeadershipTermMutationKey = () => ['updateLeadershipTerm'] as const;
+
+export const getUpdateLeadershipTermMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipTerm>>, TError,UpdateLeadershipTermMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipTerm>>, TError,UpdateLeadershipTermMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLeadershipTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLeadershipTerm>>, UpdateLeadershipTermMutationVariables> = (props) => {
+          const {termId,data} = props ?? {};
+
+          return  updateLeadershipTerm(termId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLeadershipTermMutationResult = NonNullable<Awaited<ReturnType<typeof updateLeadershipTerm>>>
+    export type UpdateLeadershipTermMutationBody = BodyType<LeadershipTermUpdate>
+    export type UpdateLeadershipTermMutationError = ErrorType<void>
+    export type UpdateLeadershipTermMutationVariables = {termId: number;data: BodyType<LeadershipTermUpdate>}
+
+    /**
+ * @summary Memperbarui atau mengarsipkan periode
+ */
+export const useUpdateLeadershipTerm = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipTerm>>, TError,UpdateLeadershipTermMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLeadershipTerm>>,
+        TError,
+        UpdateLeadershipTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLeadershipTermMutationOptions(options), queryClient);
+    }
+
+export const getCreateLeadershipMemberUrl = (termId: number,) => {
+
+
+
+
+  return `/api/admin/leadership/terms/${termId}/members`
+}
+
+/**
+ * @summary Menambahkan anggota periode
+ */
+export const createLeadershipMember = async (termId: number,
+    leadershipMemberInput: LeadershipMemberInput, options?: Parameters<typeof customFetch>[1]): Promise<LeadershipMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LeadershipMember>(getCreateLeadershipMemberUrl(termId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(leadershipMemberInput)
+  }
+);}
+
+
+
+
+
+export const getCreateLeadershipMemberMutationKey = () => ['createLeadershipMember'] as const;
+
+export const getCreateLeadershipMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeadershipMember>>, TError,CreateLeadershipMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLeadershipMember>>, TError,CreateLeadershipMemberMutationVariables, TContext> => {
+
+const mutationKey = getCreateLeadershipMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLeadershipMember>>, CreateLeadershipMemberMutationVariables> = (props) => {
+          const {termId,data} = props ?? {};
+
+          return  createLeadershipMember(termId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLeadershipMemberMutationResult = NonNullable<Awaited<ReturnType<typeof createLeadershipMember>>>
+    export type CreateLeadershipMemberMutationBody = BodyType<LeadershipMemberInput>
+    export type CreateLeadershipMemberMutationError = ErrorType<void>
+    export type CreateLeadershipMemberMutationVariables = {termId: number;data: BodyType<LeadershipMemberInput>}
+
+    /**
+ * @summary Menambahkan anggota periode
+ */
+export const useCreateLeadershipMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeadershipMember>>, TError,CreateLeadershipMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLeadershipMember>>,
+        TError,
+        CreateLeadershipMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLeadershipMemberMutationOptions(options), queryClient);
+    }
+
+export const getUpdateLeadershipMemberUrl = (memberId: number,) => {
+
+
+
+
+  return `/api/admin/leadership/members/${memberId}`
+}
+
+/**
+ * @summary Memperbarui, mengurutkan, atau mengarsipkan anggota
+ */
+export const updateLeadershipMember = async (memberId: number,
+    leadershipMemberUpdate: LeadershipMemberUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LeadershipMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LeadershipMember>(getUpdateLeadershipMemberUrl(memberId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(leadershipMemberUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateLeadershipMemberMutationKey = () => ['updateLeadershipMember'] as const;
+
+export const getUpdateLeadershipMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipMember>>, TError,UpdateLeadershipMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipMember>>, TError,UpdateLeadershipMemberMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLeadershipMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLeadershipMember>>, UpdateLeadershipMemberMutationVariables> = (props) => {
+          const {memberId,data} = props ?? {};
+
+          return  updateLeadershipMember(memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLeadershipMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateLeadershipMember>>>
+    export type UpdateLeadershipMemberMutationBody = BodyType<LeadershipMemberUpdate>
+    export type UpdateLeadershipMemberMutationError = ErrorType<void>
+    export type UpdateLeadershipMemberMutationVariables = {memberId: number;data: BodyType<LeadershipMemberUpdate>}
+
+    /**
+ * @summary Memperbarui, mengurutkan, atau mengarsipkan anggota
+ */
+export const useUpdateLeadershipMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeadershipMember>>, TError,UpdateLeadershipMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLeadershipMember>>,
+        TError,
+        UpdateLeadershipMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLeadershipMemberMutationOptions(options), queryClient);
+    }
 
 export const getGetAdminDashboardUrl = () => {
 

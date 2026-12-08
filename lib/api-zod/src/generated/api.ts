@@ -42,6 +42,250 @@ export const GetPublicContentResponse = zod.array(GetPublicContentResponseItem)
 
 
 /**
+ * @summary Susunan terbit dan profil pengurus lama
+ */
+export const GetPublicLeadershipResponse = zod.object({
+  "terms": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "sortOrder": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "members": zod.array(zod.object({
+  "id": zod.int(),
+  "termId": zod.int(),
+  "name": zod.string(),
+  "role": zod.string().nullish(),
+  "division": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int(),
+  "sortOrder": zod.int(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+}))),
+  "legacyProfiles": zod.array(zod.object({
+  "id": zod.int(),
+  "type": zod.enum(['article', 'activity', 'program', 'page', 'person', 'partner', 'album']),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string().nullish(),
+  "body": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "category": zod.string().nullish(),
+  "status": zod.enum(['draft', 'review', 'published', 'archived']),
+  "publishedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Daftar periode dan anggota untuk CMS
+ */
+export const GetAdminLeadershipResponse = zod.object({
+  "terms": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "sortOrder": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "members": zod.array(zod.object({
+  "id": zod.int(),
+  "termId": zod.int(),
+  "name": zod.string(),
+  "role": zod.string().nullish(),
+  "division": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int(),
+  "sortOrder": zod.int(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Membuat periode kepengurusan
+ */
+export const createLeadershipTermBodyNameMax = 180;
+
+export const createLeadershipTermBodySortOrderMin = 0;
+
+
+
+export const CreateLeadershipTermBody = zod.object({
+  "name": zod.string().min(1).max(createLeadershipTermBodyNameMax),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "sortOrder": zod.int().min(createLeadershipTermBodySortOrderMin).optional()
+})
+
+export const CreateLeadershipTermResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "sortOrder": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Memperbarui atau mengarsipkan periode
+ */
+
+
+
+export const UpdateLeadershipTermParams = zod.object({
+  "termId": zod.coerce.number().int().min(1)
+})
+
+export const updateLeadershipTermBodyNameMax = 180;
+
+export const updateLeadershipTermBodySortOrderMin = 0;
+
+
+
+export const UpdateLeadershipTermBody = zod.object({
+  "name": zod.string().min(1).max(updateLeadershipTermBodyNameMax).optional(),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "status": zod.enum(['draft', 'published', 'archived']).optional(),
+  "sortOrder": zod.int().min(updateLeadershipTermBodySortOrderMin).optional()
+})
+
+export const UpdateLeadershipTermResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date().nullish(),
+  "endsOn": zod.coerce.date().nullish(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "sortOrder": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Menambahkan anggota periode
+ */
+
+
+
+export const CreateLeadershipMemberParams = zod.object({
+  "termId": zod.coerce.number().int().min(1)
+})
+
+export const createLeadershipMemberBodyNameMax = 180;
+
+export const createLeadershipMemberBodyRoleMax = 180;
+
+export const createLeadershipMemberBodyDivisionMax = 180;
+
+export const createLeadershipMemberBodyPhotoUrlMax = 2000;
+
+export const createLeadershipMemberBodyHierarchyLevelMin = 0;
+export const createLeadershipMemberBodyHierarchyLevelMax = 100;
+
+export const createLeadershipMemberBodySortOrderMin = 0;
+
+
+
+export const CreateLeadershipMemberBody = zod.object({
+  "name": zod.string().min(1).max(createLeadershipMemberBodyNameMax),
+  "role": zod.string().max(createLeadershipMemberBodyRoleMax).nullish(),
+  "division": zod.string().max(createLeadershipMemberBodyDivisionMax).nullish(),
+  "photoUrl": zod.string().max(createLeadershipMemberBodyPhotoUrlMax).nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int().min(createLeadershipMemberBodyHierarchyLevelMin).max(createLeadershipMemberBodyHierarchyLevelMax).optional(),
+  "sortOrder": zod.int().min(createLeadershipMemberBodySortOrderMin).optional()
+})
+
+export const CreateLeadershipMemberResponse = zod.object({
+  "id": zod.int(),
+  "termId": zod.int(),
+  "name": zod.string(),
+  "role": zod.string().nullish(),
+  "division": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int(),
+  "sortOrder": zod.int(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Memperbarui, mengurutkan, atau mengarsipkan anggota
+ */
+
+
+
+export const UpdateLeadershipMemberParams = zod.object({
+  "memberId": zod.coerce.number().int().min(1)
+})
+
+export const updateLeadershipMemberBodyNameMax = 180;
+
+export const updateLeadershipMemberBodyRoleMax = 180;
+
+export const updateLeadershipMemberBodyDivisionMax = 180;
+
+export const updateLeadershipMemberBodyPhotoUrlMax = 2000;
+
+export const updateLeadershipMemberBodyHierarchyLevelMin = 0;
+export const updateLeadershipMemberBodyHierarchyLevelMax = 100;
+
+export const updateLeadershipMemberBodySortOrderMin = 0;
+
+
+
+export const UpdateLeadershipMemberBody = zod.object({
+  "name": zod.string().min(1).max(updateLeadershipMemberBodyNameMax).optional(),
+  "role": zod.string().max(updateLeadershipMemberBodyRoleMax).nullish(),
+  "division": zod.string().max(updateLeadershipMemberBodyDivisionMax).nullish(),
+  "photoUrl": zod.string().max(updateLeadershipMemberBodyPhotoUrlMax).nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int().min(updateLeadershipMemberBodyHierarchyLevelMin).max(updateLeadershipMemberBodyHierarchyLevelMax).optional(),
+  "sortOrder": zod.int().min(updateLeadershipMemberBodySortOrderMin).optional(),
+  "status": zod.enum(['draft', 'published', 'archived']).optional()
+})
+
+export const UpdateLeadershipMemberResponse = zod.object({
+  "id": zod.int(),
+  "termId": zod.int(),
+  "name": zod.string(),
+  "role": zod.string().nullish(),
+  "division": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
+  "bio": zod.string().nullish(),
+  "hierarchyLevel": zod.int(),
+  "sortOrder": zod.int(),
+  "status": zod.enum(['draft', 'published', 'archived']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Ringkasan konten CMS
  */
 export const GetAdminDashboardResponse = zod.object({

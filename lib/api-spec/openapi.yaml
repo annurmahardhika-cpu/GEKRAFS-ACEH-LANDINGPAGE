@@ -18,6 +18,8 @@ tags:
     description: Formulir kolaborasi publik
   - name: media
     description: Pustaka media dan galeri kegiatan
+  - name: leadership
+    description: Periode dan susunan kepengurusan
 paths:
   /healthz:
     get:
@@ -52,6 +54,133 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ContentItem"
+  /public/leadership:
+    get:
+      operationId: getPublicLeadership
+      tags: [leadership]
+      summary: Susunan terbit dan profil pengurus lama
+      responses:
+        "200":
+          description: Periode terbit, arsip, dan profil lama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLeadership"
+  /admin/leadership:
+    get:
+      operationId: getAdminLeadership
+      tags: [admin, leadership]
+      summary: Daftar periode dan anggota untuk CMS
+      responses:
+        "200":
+          description: Data kepengurusan untuk CMS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLeadership"
+        "401":
+          description: Sesi admin diperlukan
+  /admin/leadership/terms:
+    post:
+      operationId: createLeadershipTerm
+      tags: [admin, leadership]
+      summary: Membuat periode kepengurusan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadershipTermInput"
+      responses:
+        "201":
+          description: Periode dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadershipTerm"
+        "401":
+          description: Sesi admin diperlukan
+  /admin/leadership/terms/{termId}:
+    patch:
+      operationId: updateLeadershipTerm
+      tags: [admin, leadership]
+      summary: Memperbarui atau mengarsipkan periode
+      parameters:
+        - in: path
+          name: termId
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadershipTermUpdate"
+      responses:
+        "200":
+          description: Periode diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadershipTerm"
+        "404":
+          description: Periode tidak ditemukan
+  /admin/leadership/terms/{termId}/members:
+    post:
+      operationId: createLeadershipMember
+      tags: [admin, leadership]
+      summary: Menambahkan anggota periode
+      parameters:
+        - in: path
+          name: termId
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadershipMemberInput"
+      responses:
+        "201":
+          description: Anggota ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadershipMember"
+        "404":
+          description: Periode tidak ditemukan
+  /admin/leadership/members/{memberId}:
+    patch:
+      operationId: updateLeadershipMember
+      tags: [admin, leadership]
+      summary: Memperbarui, mengurutkan, atau mengarsipkan anggota
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadershipMemberUpdate"
+      responses:
+        "200":
+          description: Anggota diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadershipMember"
+        "404":
+          description: Anggota tidak ditemukan
   /admin/dashboard:
     get:
       operationId: getAdminDashboard
@@ -878,6 +1007,9 @@ components:
         photos:
           type: array
           items: { $ref: "#/components/schemas/PublicGalleryPhoto" }
+    LeadershipStatus:
+      type: string
+      enum: [draft, published, archived]
     ContentItem:
       type: object
       required: [id, type, title, slug, status, createdAt, updatedAt]
@@ -916,6 +1048,111 @@ components:
         imageUrl: { type: ["string", "null"], maxLength: 2000 }
         category: { type: ["string", "null"], maxLength: 100 }
         status: { $ref: "#/components/schemas/ContentStatus" }
+    LeadershipTerm:
+      type: object
+      required: [id, name, status, sortOrder, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        startsOn: { type: ["string", "null"], format: date }
+        endsOn: { type: ["string", "null"], format: date }
+        status: { $ref: "#/components/schemas/LeadershipStatus" }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LeadershipTermInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        startsOn: { type: ["string", "null"], format: date }
+        endsOn: { type: ["string", "null"], format: date }
+        sortOrder: { type: integer, minimum: 0 }
+    LeadershipTermUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        startsOn: { type: ["string", "null"], format: date }
+        endsOn: { type: ["string", "null"], format: date }
+        status: { $ref: "#/components/schemas/LeadershipStatus" }
+        sortOrder: { type: integer, minimum: 0 }
+    LeadershipMember:
+      type: object
+      required: [id, termId, name, hierarchyLevel, sortOrder, status, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        termId: { type: integer }
+        name: { type: string }
+        role: { type: ["string", "null"] }
+        division: { type: ["string", "null"] }
+        photoUrl: { type: ["string", "null"] }
+        bio: { type: ["string", "null"] }
+        hierarchyLevel: { type: integer }
+        sortOrder: { type: integer }
+        status: { $ref: "#/components/schemas/LeadershipStatus" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LeadershipMemberInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        role: { type: ["string", "null"], maxLength: 180 }
+        division: { type: ["string", "null"], maxLength: 180 }
+        photoUrl: { type: ["string", "null"], maxLength: 2000 }
+        bio: { type: ["string", "null"] }
+        hierarchyLevel: { type: integer, minimum: 0, maximum: 100 }
+        sortOrder: { type: integer, minimum: 0 }
+    LeadershipMemberUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        role: { type: ["string", "null"], maxLength: 180 }
+        division: { type: ["string", "null"], maxLength: 180 }
+        photoUrl: { type: ["string", "null"], maxLength: 2000 }
+        bio: { type: ["string", "null"] }
+        hierarchyLevel: { type: integer, minimum: 0, maximum: 100 }
+        sortOrder: { type: integer, minimum: 0 }
+        status: { $ref: "#/components/schemas/LeadershipStatus" }
+    PublicLeadershipMember:
+      allOf:
+        - $ref: "#/components/schemas/LeadershipMember"
+    PublicLeadershipTerm:
+      allOf:
+        - $ref: "#/components/schemas/LeadershipTerm"
+        - type: object
+          required: [members]
+          properties:
+            members:
+              type: array
+              items:
+                $ref: "#/components/schemas/PublicLeadershipMember"
+    AdminLeadership:
+      type: object
+      required: [terms, members]
+      properties:
+        terms:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeadershipTerm"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeadershipMember"
+    PublicLeadership:
+      type: object
+      required: [terms, legacyProfiles]
+      properties:
+        terms:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicLeadershipTerm"
+        legacyProfiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentItem"
     DashboardSummary:
       type: object
       required: [articles, activities, programs, drafts, recent, role]
