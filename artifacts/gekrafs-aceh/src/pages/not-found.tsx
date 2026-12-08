@@ -1,23 +1,20 @@
-import { Card, CardContent } from '@/components/ui/card';
-import { AlertCircle } from 'lucide-react';
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">
-              404 — Halaman Tidak Ditemukan
-            </h1>
-          </div>
-
-          <p className="mt-4 text-sm text-gray-600">
-            Halaman yang Anda cari tidak tersedia atau tautannya sudah berubah.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <main className="not-found-page">
+      <header className="not-found-brand">
+        <img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS Aceh" />
+        <span><strong>GEKRAFS</strong><small>ACEH</small></span>
+      </header>
+      <section className="not-found-content" aria-labelledby="not-found-title">
+        <span className="not-found-index">GEKRAFS ACEH <i /> 404</span>
+        <div className="not-found-number" aria-hidden="true">404</div>
+        <h1 id="not-found-title">404 — Halaman Tidak Ditemukan</h1>
+        <p>Halaman yang Anda cari tidak tersedia atau tautannya sudah berubah.</p>
+      </section>
+      <div className="not-found-orbit orbit-a" aria-hidden="true" />
+      <div className="not-found-orbit orbit-b" aria-hidden="true" />
+    </main>
   );
 }
