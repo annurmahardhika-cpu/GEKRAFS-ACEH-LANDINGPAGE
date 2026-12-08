@@ -6,7 +6,7 @@ import { shadcn } from '@clerk/themes';
 import { idID } from '@clerk/localizations';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Check, CircleAlert, Clock3,
-  ExternalLink, FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
+  FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
   ShieldCheck, UserRound, UserPlus, RotateCcw, History, Mail, Ban,
 } from 'lucide-react';
 import {
@@ -147,7 +147,7 @@ function Footer() {
   return <footer className="site-footer"><div className="wrap footer-grid">
     <div className="footer-brand"><img src={`${basePath}/gekrafs-aceh.png`} alt="" /><div><strong>GEKRAFS Aceh</strong><p>Jln T. Daud Jl. Moh. Daud Beureuh No.62, Beurawe, Kec. Kuta Alam, Kota Banda Aceh, Aceh 23124.</p></div></div>
     <div><span className="footer-label">Jelajahi</span><Link href="/tentang">Tentang kami</Link><Link href="/program">Program</Link><Link href="/berita">Berita</Link></div>
-    <div><span className="footer-label">Terhubung</span><Link href="/kontak">Kontak & kolaborasi</Link><Link href="/admin">Kelola konten <ExternalLink size={13} /></Link></div>
+    <div><span className="footer-label">Terhubung</span><Link href="/kontak">Kontak & kolaborasi</Link></div>
     <div className="footer-bottom">© {new Date().getFullYear()} GEKRAFS Aceh <span>Platform informasi komunitas ekonomi kreatif</span></div>
   </div></footer>;
 }
@@ -231,8 +231,8 @@ function AboutPage() {
   const { items, isLoading, error } = usePublicItems('page');
   const about = items.find((item) => item.slug === 'tentang');
   const paragraphs = about?.body?.split(/\n+/).filter(Boolean) ?? [];
-  return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="TENTANG GEKRAFS ACEH" title={about?.title || 'Tentang GEKRAFS Aceh'} summary={about?.excerpt || 'Profil resmi belum tersedia. Pengelola dapat menambahkan informasi yang telah diverifikasi melalui CMS.'}/>{!about && <span className="sample-tag">CONTOH KONTEN — PERLU DISESUAIKAN</span>}</div></div>
-    <section className="section-pad"><div className="wrap about-grid"><div className="about-marker"><img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS"/></div><div className="prose"><span className="eyebrow">PROFIL ORGANISASI</span><h2>Ekosistem kuat dimulai dari <em>ruang yang terbuka.</em></h2>{isLoading ? <PageState loading/> : error ? <PageState error={error}/> : paragraphs.length ? paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p>Profil resmi belum tersedia. Pengelola dapat menambahkan latar belakang, visi, misi, dan nilai organisasi melalui CMS setelah informasi diverifikasi.</p>}<div className="editable-callout"><FileText size={19}/><div><strong>{about ? 'Konten profil dari CMS' : 'Profil belum dilengkapi'}</strong><span>Perbarui informasi melalui pengelola CMS setelah masuk.</span></div><Link href="/admin" aria-label="Buka pengelolaan konten"><ArrowUpRight size={18}/></Link></div></div></div></section>
+  return <Layout><div className="page-hero"><div className="wrap"><SectionIntro eyebrow="TENTANG GEKRAFS ACEH" title={about?.title || 'Tentang GEKRAFS Aceh'} summary={about?.excerpt || 'Profil resmi akan ditampilkan setelah informasi terverifikasi dan diterbitkan.'}/>{!about && <span className="sample-tag">CONTOH KONTEN — PERLU DISESUAIKAN</span>}</div></div>
+    <section className="section-pad"><div className="wrap about-grid"><div className="about-marker"><img src={`${basePath}/logo-gekrafs.png`} alt="Logo GEKRAFS"/></div><div className="prose"><span className="eyebrow">PROFIL ORGANISASI</span><h2>Ekosistem kuat dimulai dari <em>ruang yang terbuka.</em></h2>{isLoading ? <PageState loading/> : error ? <PageState error={error}/> : paragraphs.length ? paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p>Profil resmi belum tersedia. Informasi latar belakang, visi, misi, dan nilai organisasi akan ditampilkan setelah terverifikasi.</p>}</div></div></section>
     <section className="section-pad soft-section"><div className="wrap values-grid"><div><span className="eyebrow">CONTOH NILAI KOLABORASI</span><h2>Berangkat dari potensi,<br/><em>bertumbuh bersama.</em></h2><p className="demo-note">Nilai berikut merupakan contoh dan perlu disesuaikan dengan ketetapan resmi organisasi.</p></div><div className="value-list"><div><b>01</b><section><h3>Terbuka</h3><p>Mendengar beragam perspektif dan membuka peluang partisipasi yang setara.</p></section></div><div><b>02</b><section><h3>Kolaboratif</h3><p>Membangun karya dan inisiatif melalui pertemuan lintas komunitas.</p></section></div><div><b>03</b><section><h3>Berakar lokal</h3><p>Menghargai kekayaan identitas, cerita, dan potensi dari seluruh Aceh.</p></section></div></div></div></section>
   </Layout>;
 }
