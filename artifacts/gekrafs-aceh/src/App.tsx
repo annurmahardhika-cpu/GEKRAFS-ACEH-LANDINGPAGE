@@ -39,7 +39,7 @@ const appearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: '#09569e',
+    colorPrimary: '#030c58',
     colorForeground: '#18323a',
     colorMutedForeground: '#63777d',
     colorDanger: '#b42318',

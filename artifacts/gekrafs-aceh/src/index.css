@@ -90,15 +90,15 @@
   --sidebar: 42 33% 97%;
   --sidebar-foreground: 197 35% 15%;
   --sidebar-border: 188 20% 86%;
-  --sidebar-primary: 209 89% 33%;
+  --sidebar-primary: 234 93% 18%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 187 38% 92%;
   --sidebar-accent-foreground: 197 35% 15%;
-  --sidebar-ring: 209 89% 33%;
+  --sidebar-ring: 234 93% 18%;
   --popover: 0 0% 100%;
   --popover-foreground: 197 35% 15%;
   --popover-border: 188 20% 86%;
-  --primary: 209 89% 33%;
+  --primary: 234 93% 18%;
   --primary-foreground: 0 0% 100%;
   --secondary: 187 38% 92%;
   --secondary-foreground: 197 35% 15%;
@@ -109,8 +109,8 @@
   --destructive: 0 70% 45%;
   --destructive-foreground: 0 0% 100%;
   --input: 188 20% 84%;
-  --ring: 209 89% 33%;
-  --chart-1: 209 89% 33%;
+  --ring: 234 93% 18%;
+  --chart-1: 234 93% 18%;
   --chart-2: 44 92% 54%;
   --chart-3: 165 48% 42%;
   --chart-4: 25 73% 55%;
@@ -212,15 +212,15 @@
   --sidebar: 198 30% 10%;
   --sidebar-foreground: 42 24% 94%;
   --sidebar-border: 197 18% 25%;
-  --sidebar-primary: 209 89% 46%;
+  --sidebar-primary: 235 61% 61%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 197 20% 20%;
   --sidebar-accent-foreground: 42 24% 94%;
-  --sidebar-ring: 209 89% 46%;
+  --sidebar-ring: 235 61% 61%;
   --popover: 198 28% 13%;
   --popover-foreground: 42 24% 94%;
   --popover-border: 197 18% 25%;
-  --primary: 209 89% 46%;
+  --primary: 235 61% 61%;
   --primary-foreground: 0 0% 100%;
   --secondary: 197 20% 20%;
   --secondary-foreground: 42 24% 94%;
@@ -233,8 +233,8 @@
 
   /* Used as the border around inputs. Dark mode: Should be a border that is light enough to have high contrast when rendered on a --card background. More contrast than standard --border */
   --input: 197 18% 28%;
-  --ring: 209 89% 46%;
-  --chart-1: 209 89% 46%;
+  --ring: 235 61% 61%;
+  --chart-1: 235 61% 61%;
   --chart-2: 44 92% 54%;
   --chart-3: 165 48% 52%;
   --chart-4: 25 73% 62%;
@@ -385,13 +385,13 @@
 /* GEKRAFS Aceh editorial site */
 :root {
   --site-header-height: 80px;
-  --gekrafs-primary: #09569e;
-  --gekrafs-primary-hover: #07477f;
-  --gekrafs-primary-dark: #073a68;
-  --gekrafs-primary-rgb: 9, 86, 158;
-  --gekrafs-primary-soft: #eaf2fb;
-  --gekrafs-primary-tint: #dce9f7;
-  --gekrafs-primary-border: #c4d7ea;
+  --gekrafs-primary: #030c58;
+  --gekrafs-primary-hover: #020943;
+  --gekrafs-primary-dark: #020741;
+  --gekrafs-primary-rgb: 3, 12, 88;
+  --gekrafs-primary-soft: #eef0fa;
+  --gekrafs-primary-tint: #dfe3f5;
+  --gekrafs-primary-border: #c4cae9;
   font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   color: #16323a;
   background: #faf9f5;
