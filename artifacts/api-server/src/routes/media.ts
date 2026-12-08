@@ -42,14 +42,15 @@ import {
   galleryMediaTable,
 } from "@workspace/db";
 import { adminMediaFileUrl, adminMediaPreviewUrl, deleteStoredObject, generateMediaPreviews, InvalidMediaFileError, mediaPreviewObjectPaths, previewSrcSet, storageObjectUrl, validateUploadedImage } from "../lib/media";
+import { canManageMedia, isPublishedAlbum } from "../lib/mediaAccess";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
-import { requireAdmin, type AdminRole } from "../middlewares/requireAdmin";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router: IRouter = Router();
 const objectStorage = new ObjectStorageService();
 
 const requireMediaEditor = (_req: Request, res: Response, next: () => void) => {
-  if (res.locals.adminRole !== "super_admin" && res.locals.adminRole !== "editor") {
+  if (!canManageMedia(res.locals.adminRole)) {
     res.status(403).json({ error: "Hanya Editor dan Super Admin yang dapat mengelola foto." });
     return;
   }
@@ -572,11 +573,10 @@ router.get(
         and(
           eq(contentItemsTable.type, "album"),
           eq(contentItemsTable.slug, params.data.slug),
-          eq(contentItemsTable.status, "published"),
         ),
       )
       .limit(1);
-    if (!album) {
+    if (!album || !isPublishedAlbum(album.type, album.status)) {
       res.status(404).json({ error: "Album tidak ditemukan." });
       return;
     }

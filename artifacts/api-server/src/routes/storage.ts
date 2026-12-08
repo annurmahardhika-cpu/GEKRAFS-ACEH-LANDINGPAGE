@@ -4,13 +4,18 @@ import {
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
-import { and, eq, or } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { contentItemsTable, db, galleryAlbumPhotosTable, galleryMediaTable } from '@workspace/db';
 
 import {
   ObjectNotFoundError,
   ObjectStorageService,
 } from '../lib/objectStorage';
+import {
+  canManageMedia,
+  isMediaPubliclyLinked,
+  PUBLIC_MEDIA_CACHE_CONTROL,
+} from '../lib/mediaAccess';
 import { requireAdmin } from '../middlewares/requireAdmin';
 import { generateMediaPreviews } from '../lib/media';
 
@@ -29,7 +34,7 @@ router.post(
   '/storage/uploads/request-url',
   requireAdmin,
   async (req: Request, res: Response): Promise<void> => {
-    if (!['super_admin', 'editor'].includes(String(res.locals.adminRole))) {
+    if (!canManageMedia(res.locals.adminRole)) {
       res.status(403).json({ error: 'Peran ini tidak dapat mengunggah media.' });
       return;
     }
@@ -152,22 +157,18 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
       res.status(404).json({ error: 'Foto tidak ditemukan.' });
       return;
     }
-    const [publishedPhoto] = await db
-      .select({ albumId: galleryAlbumPhotosTable.albumId })
+    const albumLinks = await db
+      .select({
+        type: contentItemsTable.type,
+        status: contentItemsTable.status,
+      })
       .from(galleryAlbumPhotosTable)
       .innerJoin(
         contentItemsTable,
         eq(galleryAlbumPhotosTable.albumId, contentItemsTable.id),
       )
-      .where(
-        and(
-          eq(galleryAlbumPhotosTable.mediaId, media.id),
-          eq(contentItemsTable.type, 'album'),
-          eq(contentItemsTable.status, 'published'),
-        ),
-      )
-      .limit(1);
-    if (!publishedPhoto) {
+      .where(eq(galleryAlbumPhotosTable.mediaId, media.id));
+    if (!isMediaPubliclyLinked(albumLinks)) {
       res.status(404).json({ error: 'Foto belum diterbitkan.' });
       return;
     }
@@ -183,7 +184,7 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
 
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
-    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.setHeader('Cache-Control', PUBLIC_MEDIA_CACHE_CONTROL);
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
     if (response.body) {
