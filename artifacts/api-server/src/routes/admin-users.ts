@@ -120,10 +120,32 @@ router.post(
 
     const emailAddress = parsed.data.emailAddress.trim().toLowerCase();
     const role = parsed.data.role;
+    const redirectUrl = parsed.data.redirectUrl;
     const superAdminEmail = process.env.GEKRAFS_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
     if (emailAddress === superAdminEmail) {
       res.status(409).json({ error: "Akun Super Admin utama sudah dikonfigurasi." });
       return;
+    }
+
+    if (redirectUrl) {
+      try {
+        const target = new URL(redirectUrl);
+        const requestOrigin = req.get("origin");
+        const isSignUpPath = /(?:^|\/)sign-up\/?$/.test(target.pathname);
+        if (
+          !requestOrigin ||
+          new URL(requestOrigin).origin !== target.origin ||
+          !isSignUpPath ||
+          target.search ||
+          target.hash
+        ) {
+          res.status(400).json({ error: "Alamat aktivasi harus berada pada situs CMS ini." });
+          return;
+        }
+      } catch {
+        res.status(400).json({ error: "Alamat aktivasi tidak valid." });
+        return;
+      }
     }
 
     const [existingUsers, invitationPage] = await Promise.all([
@@ -155,7 +177,7 @@ router.post(
       const invitation = await clerkClient.invitations.createInvitation({
         emailAddress,
         notify: true,
-        redirectUrl: "/sign-up",
+        redirectUrl: redirectUrl ?? "/sign-up",
         publicMetadata: { role },
       });
       const response = toAdminInvitation(invitation);

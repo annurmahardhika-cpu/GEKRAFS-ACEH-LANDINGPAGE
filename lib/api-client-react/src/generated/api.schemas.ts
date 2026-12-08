@@ -71,6 +71,8 @@ export interface AdminInvitationInput {
   /** @maxLength 254 */
   emailAddress: string;
   role: AdminRole;
+  /** @maxLength 2048 */
+  redirectUrl?: string;
 }
 
 export interface AdminUserUpdate {

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/gekrafs-cms/"
+title = "GEKRAFS CMS"
+description = "Panel pengelolaan konten GEKRAFS Aceh yang terpisah dari situs publik, dengan akses undangan dan otorisasi berbasis peran."
+version = "1.0.0"
+id = "artifacts/gekrafs-cms"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/gekrafs-cms/" ]
+localPort = 24490
+
+[services.development]
+run = "pnpm --filter @workspace/gekrafs-cms run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gekrafs-cms", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/gekrafs-cms/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24490"
+BASE_PATH = "/gekrafs-cms/"

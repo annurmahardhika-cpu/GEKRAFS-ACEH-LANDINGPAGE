@@ -5,7 +5,8 @@ Website publik dan portal pengelolaan konten GEKRAFS Aceh; seluruh antarmuka pub
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm --filter @workspace/gekrafs-aceh run dev` — run the public site and CMS
+- `pnpm --filter @workspace/gekrafs-aceh run dev` — run the public website
+- `pnpm --filter @workspace/gekrafs-cms run dev` — run the standalone CMS artifact
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -23,15 +24,16 @@ Website publik dan portal pengelolaan konten GEKRAFS Aceh; seluruh antarmuka pub
 
 ## Where things live
 
-- `artifacts/gekrafs-aceh/` — public pages, invitation-only sign-in, and CMS
+- `artifacts/gekrafs-aceh/` — public website only
+- `artifacts/gekrafs-cms/` — standalone CMS with invitation-only sign-in
 - `artifacts/api-server/` — shared Express API and server-side Clerk checks
 - `lib/api-spec/openapi.yaml` — source of truth for public and CMS API contracts
 - `lib/db/src/schema/` — PostgreSQL schema
-- `artifacts/gekrafs-aceh/public/` — supplied GEKRAFS Aceh logo assets
+- `artifacts/gekrafs-aceh/public/` and `artifacts/gekrafs-cms/public/` — GEKRAFS Aceh brand assets
 
 ## Architecture decisions
 
-- Public and CMS routes share one frontend, Express API, and PostgreSQL database.
+- The public website and CMS are separate web artifacts with distinct Replit URLs; they share the Express API, Clerk tenant, and PostgreSQL database.
 - Public content endpoints return published records only; all CMS endpoints require Clerk authentication and a server-side role check.
 - The initial Super Admin is identified through the `GEKRAFS_SUPER_ADMIN_EMAIL` environment variable; additional roles may be granted through Clerk public metadata.
 - Contact form submissions are stored privately and returned only to authenticated Super Admins.

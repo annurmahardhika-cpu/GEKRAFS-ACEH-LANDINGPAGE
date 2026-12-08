@@ -1,9 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
-import { idID } from '@clerk/localizations';
+import { SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Check, CircleAlert, Clock3,
   FileText, Image, Layers3, Menu, Plus, Send, Sparkles, X,
@@ -21,63 +18,10 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { AdminGalleryPage, PublicAlbumDetailPage, PublicGalleryPage } from '@/pages/gallery';
+import { PublicAlbumDetailPage, PublicGalleryPage } from '@/pages/gallery';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY.');
-
-const appearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-  },
-  variables: {
-    colorPrimary: '#030c58',
-    colorForeground: '#18323a',
-    colorMutedForeground: '#63777d',
-    colorDanger: '#b42318',
-    colorBackground: '#ffffff',
-    colorInput: '#ffffff',
-    colorInputForeground: '#18323a',
-    colorNeutral: '#18323a',
-    fontFamily: 'Inter, sans-serif',
-    borderRadius: '0.7rem',
-  },
-  elements: {
-    rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-white rounded-2xl w-[440px] max-w-full overflow-hidden',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-slate-900 font-bold',
-    headerSubtitle: 'text-slate-600',
-    socialButtonsBlockButtonText: 'text-slate-800 font-medium',
-    formFieldLabel: 'text-slate-800 font-medium',
-    footerActionLink: 'text-cyan-800 font-semibold',
-    footerActionText: 'text-slate-600',
-    footerAction: 'hidden',
-    dividerText: 'text-slate-500',
-    identityPreviewEditButton: 'text-cyan-800',
-    formFieldSuccessText: 'text-emerald-700',
-    alertText: 'text-rose-800',
-    logoBox: 'mb-3',
-    logoImage: 'max-h-16',
-    socialButtonsBlockButton: 'border-slate-200',
-    formButtonPrimary: 'bg-cyan-800 hover:bg-cyan-900 text-white',
-    formFieldInput: 'border-slate-300 text-slate-900',
-    dividerLine: 'bg-slate-200',
-    alert: 'bg-rose-50',
-    otpCodeFieldInput: 'border-slate-300 text-slate-900',
-    formFieldRow: 'text-slate-800',
-    main: 'text-slate-900',
-  },
-};
 
 const navItems = [
   { href: '/', label: 'Beranda' },
@@ -750,21 +694,14 @@ function RouteTree() {
     <Route path="/galeri" component={PublicGalleryPage}/>
     <Route path="/galeri/:slug" component={PublicAlbumDetailPage}/>
     <Route path="/kontak" component={ContactPage}/>
-    <Route path="/admin" component={() => <AdminGate><AdminPage/></AdminGate>}/>
-    <Route path="/admin/galeri" component={() => <AdminGate><AdminGalleryPage/></AdminGate>}/>
-    <Route path="/sign-in/*?" component={SignInPage}/>
-    <Route path="/sign-up/*?" component={SignUpPage}/>
     <Route component={NotFound}/>
   </Switch></ErrorBoundary>;
 }
 
-function ClerkRouter() {
-  const [, setLocation] = useLocation();
-  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} localization={idID} routerPush={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to)} routerReplace={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to, { replace: true })}>
-    <QueryClientProvider client={queryClient}><TooltipProvider><RouteTree/><Toaster/></TooltipProvider></QueryClientProvider>
-  </ClerkProvider>;
+function AppProviders() {
+  return <QueryClientProvider client={queryClient}><TooltipProvider><RouteTree/><Toaster/></TooltipProvider></QueryClientProvider>;
 }
 
 export default function App() {
-  return <WouterRouter base={basePath}><ClerkRouter/></WouterRouter>;
+  return <WouterRouter base={basePath}><AppProviders/></WouterRouter>;
 }

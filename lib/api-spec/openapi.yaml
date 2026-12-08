@@ -845,6 +845,7 @@ components:
       properties:
         emailAddress: { type: string, format: email, maxLength: 254 }
         role: { $ref: "#/components/schemas/AdminRole" }
+        redirectUrl: { type: string, format: uri, maxLength: 2048 }
     AdminUserUpdate:
       type: object
       minProperties: 1

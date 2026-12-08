@@ -954,11 +954,14 @@ export const GetAdminUsersResponse = zod.object({
  */
 export const createAdminInvitationBodyEmailAddressMax = 254;
 
+export const createAdminInvitationBodyRedirectUrlMax = 2048;
+
 
 
 export const CreateAdminInvitationBody = zod.object({
   "emailAddress": zod.email().max(createAdminInvitationBodyEmailAddressMax),
-  "role": zod.enum(['super_admin', 'editor', 'publisher'])
+  "role": zod.enum(['super_admin', 'editor', 'publisher']),
+  "redirectUrl": zod.url().max(createAdminInvitationBodyRedirectUrlMax).optional()
 })
 
 export const CreateAdminInvitationResponse = zod.object({
