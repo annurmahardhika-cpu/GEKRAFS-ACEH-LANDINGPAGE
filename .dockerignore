@@ -1,0 +1,15 @@
+.git
+.gitignore
+.conversation
+.config
+.agents
+node_modules
+**/node_modules
+**/dist
+**/.DS_Store
+**/*.log
+.vercel
+.env
+.env.*
+artifacts/**/.vite
+artifacts/**/dist

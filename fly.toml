@@ -1,0 +1,21 @@
+# Ganti "app" dengan nama app unik Anda saat `fly launch` (contoh: gekrafs-api-anda)
+app = "gekrafs-api-ganti-nama"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[deploy]
+  release_command = "pnpm --filter @workspace/db run push"
