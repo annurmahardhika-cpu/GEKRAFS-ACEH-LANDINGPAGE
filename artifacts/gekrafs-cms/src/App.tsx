@@ -126,7 +126,9 @@ const sampleEntries: ContentItem[] = [
 
 function usePublicItems(type?: ContentType) {
   const query = useGetPublicContent(type ? { type } : undefined);
-  return { ...query, items: query.data?.length ? query.data : query.isSuccess ? sampleEntries.filter((item) => !type || item.type === type) : [] };
+  const data = Array.isArray(query.data) ? query.data : null;
+  const fallback = sampleEntries.filter((item) => !type || item.type === type);
+  return { ...query, items: data?.length ? data : (query.isSuccess || query.isError) ? fallback : [] };
 }
 
 function PageState({ loading, error, empty, children }: { loading?: boolean; error?: unknown; empty?: boolean; children?: ReactNode }) {
@@ -533,7 +535,7 @@ function AdminPage() {
           <div className="table-wrap">
             <table className="cms-table">
               <thead><tr><th>Judul</th><th>Jenis</th><th>Status</th><th>Diperbarui</th><th><span className="sr-only">Aksi</span></th></tr></thead>
-              <tbody>{content.data.map((item) => {
+              <tbody>{(Array.isArray(content.data)?content.data:[]).map((item) => {
                 const canEdit = role === 'super_admin' || (role === 'editor' && item.status !== 'archived');
                 const canManageStatus = role === 'super_admin' ||
                   (role === 'publisher' && item.status !== 'archived') ||
@@ -815,7 +817,7 @@ function ContactInbox() {
   const inquiries = useGetAdminContactSubmissions();
   return <section className="admin-content inbox-section">
     <div className="admin-section-title"><div><span className="eyebrow">KOLABORASI</span><h2>Pesan masuk</h2></div></div>
-    {inquiries.isLoading ? <PageState loading/> : inquiries.error ? <PageState error={inquiries.error}/> : inquiries.data?.length ? <div className="inbox-list">{inquiries.data.map((message) => <article className="inbox-message" key={message.id}><div className="inbox-heading"><div><strong>{message.name}</strong><a href={`mailto:${message.email}`}>{message.email}</a></div><time>{new Date(message.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</time></div>{message.organization && <span className="inbox-organization">{message.organization}</span>}<p>{message.message}</p></article>)}</div> : <div className="notice">Belum ada pesan kolaborasi yang masuk.</div>}
+    {inquiries.isLoading ? <PageState loading/> : inquiries.error ? <PageState error={inquiries.error}/> : Array.isArray(inquiries.data) && inquiries.data.length ? <div className="inbox-list">{inquiries.data.map((message) => <article className="inbox-message" key={message.id}><div className="inbox-heading"><div><strong>{message.name}</strong><a href={`mailto:${message.email}`}>{message.email}</a></div><time>{new Date(message.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</time></div>{message.organization && <span className="inbox-organization">{message.organization}</span>}<p>{message.message}</p></article>)}</div> : <div className="notice">Belum ada pesan kolaborasi yang masuk.</div>}
   </section>;
 }
 
