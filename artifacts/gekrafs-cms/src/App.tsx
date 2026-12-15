@@ -355,7 +355,7 @@ function AboutPage() {
 
 function StructurePage() {
   const leadership = useGetPublicLeadership();
-  const terms = [...(leadership.data?.terms || [])].filter((term) => term.status === 'published' || term.status === 'archived').sort((a, b) => a.sortOrder - b.sortOrder);
+  const leadershipData = leadership.data && typeof leadership.data === 'object' ? leadership.data : null; const terms = (Array.isArray(leadershipData?.terms) ? [...leadershipData.terms] : []).filter((term) => term.status === 'published' || term.status === 'archived').sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const legacyProfiles = leadership.data?.legacyProfiles || [];
   const dateRange = (startsOn?: string | null, endsOn?: string | null) => {
     const format = (value?: string | null) => value ? new Date(value).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' }) : '';
@@ -365,7 +365,7 @@ function StructurePage() {
     <section className="section-pad"><div className="wrap">
       {leadership.isLoading ? <PageState loading/> : leadership.error ? <div className="notice notice-error" role="alert"><CircleAlert size={18}/>Data struktur belum dapat dimuat. Silakan muat ulang halaman.</div> : <>
         {terms.length ? <div className="leadership-terms">{terms.map((term) => {
-          const members = [...term.members].filter((member) => member.status === 'published' || (term.status === 'archived' && member.status === 'archived')).sort((a, b) => a.hierarchyLevel - b.hierarchyLevel || a.sortOrder - b.sortOrder);
+          const members = (Array.isArray(term.members) ? [...term.members] : []).filter((member) => member.status === 'published' || (term.status === 'archived' && member.status === 'archived')).sort((a, b) => (a.hierarchyLevel ?? 0) - (b.hierarchyLevel ?? 0) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
           return <section className="leadership-term" key={term.id} data-testid={`section-leadership-term-${term.id}`}>
             <header className="leadership-term-heading"><div><span className="eyebrow">{term.status === 'published' ? 'PERIODE TERBIT' : 'ARSIP PERIODE'}</span><h2 data-testid={`text-term-name-${term.id}`}>{term.name}</h2><p>{dateRange(term.startsOn, term.endsOn)}</p></div><span className={`status-badge status-${term.status}`} data-testid={`status-term-${term.id}`}>{leadershipStatusLabel(term.status)}</span></header>
             {members.length ? <div className="leadership-member-grid">{members.map((member) => <article className="leadership-member-card" key={member.id} data-testid={`card-leadership-member-${member.id}`}>
