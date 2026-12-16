@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { createHash } from "node:crypto";
 import { HealthCheckResponse } from "@workspace/api-zod";
 import { pool } from "@workspace/db";
 
@@ -33,6 +34,19 @@ function databaseErrorReason(error: unknown): string {
   }
 }
 
+function hostHash(): string | null {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  try {
+    return createHash("sha256")
+      .update(new URL(url).hostname)
+      .digest("hex")
+      .slice(0, 12);
+  } catch {
+    return null;
+  }
+}
+
 router.get("/healthz/db", async (_req, res) => {
   try {
     await pool.query("select 1");
@@ -40,18 +54,30 @@ router.get("/healthz/db", async (_req, res) => {
     res.status(503).json({
       database: "unreachable",
       reason: databaseErrorReason(error),
+      hostHash: hostHash(),
     });
     return;
   }
 
   try {
-    await pool.query("select 1 from content_items limit 1");
-    res.json({ database: "ok", schema: "ok" });
+    const tables = await pool.query<{ count: number }>(
+      "select count(*)::int as count from information_schema.tables where table_schema = 'public'",
+    );
+    const hasContentTable = await pool.query<{ exists: boolean }>(
+      "select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'gekrafs_content_items') as exists",
+    );
+    res.json({
+      database: "ok",
+      tables: tables.rows[0]?.count ?? 0,
+      contentTable: hasContentTable.rows[0]?.exists === true,
+      hostHash: hostHash(),
+    });
   } catch (error) {
     res.status(503).json({
       database: "ok",
       schema: "error",
       reason: databaseErrorReason(error),
+      hostHash: hostHash(),
     });
   }
 });
