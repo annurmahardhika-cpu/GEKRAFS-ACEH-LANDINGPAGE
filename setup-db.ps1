@@ -29,7 +29,9 @@ try {
   $hash = -join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString("x2") })
   $shortHash = $hash.Substring(0, 12)
   $expectedHash = "346d393532c5"
+  $databaseName = ([Uri]$url).AbsolutePath.TrimStart("/")
   Write-Host "Host hash: $shortHash" -ForegroundColor Yellow
+  Write-Host "Database: $databaseName" -ForegroundColor Yellow
   if ($url -notmatch "-pooler") {
     Write-Host "Peringatan: string ini bukan pooled connection. Sebaiknya pakai yang '-pooler'." -ForegroundColor Yellow
   }

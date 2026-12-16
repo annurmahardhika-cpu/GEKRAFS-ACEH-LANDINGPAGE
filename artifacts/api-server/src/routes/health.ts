@@ -60,15 +60,24 @@ router.get("/healthz/db", async (_req, res) => {
   }
 
   try {
-    const tables = await pool.query<{ count: number }>(
-      "select count(*)::int as count from information_schema.tables where table_schema = 'public'",
+    const info = await pool.query<{ database: string; schema: string }>(
+      "select current_database() as database, current_schema() as schema",
+    );
+    const schemas = await pool.query<{ schema: string; count: number }>(
+      `select table_schema as schema, count(*)::int as count
+       from information_schema.tables
+       where table_schema not in ('pg_catalog', 'information_schema')
+       group by table_schema
+       order by table_schema`,
     );
     const hasContentTable = await pool.query<{ exists: boolean }>(
       "select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'gekrafs_content_items') as exists",
     );
     res.json({
       database: "ok",
-      tables: tables.rows[0]?.count ?? 0,
+      databaseName: info.rows[0]?.database ?? null,
+      schemaName: info.rows[0]?.schema ?? null,
+      schemas: schemas.rows,
       contentTable: hasContentTable.rows[0]?.exists === true,
       hostHash: hostHash(),
     });
