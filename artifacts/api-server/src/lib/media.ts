@@ -65,6 +65,43 @@ export function adminMediaPreviewUrl(mediaId: number, width: 480 | 1280): string
   return `/api/admin/media/${mediaId}/preview/${width}?s=${signAdminMedia("preview", mediaId)}`;
 }
 
+const UPLOAD_URL_TTL_MS = 60 * 60 * 1000;
+
+function signUploadTarget(objectId: string, expiresAt: number): string {
+  return createHmac("sha256", mediaSigningKey())
+    .update(`upload:${objectId}:${expiresAt}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyUploadTarget(
+  objectId: string,
+  expires: unknown,
+  signature: unknown,
+): boolean {
+  if (typeof expires !== "string" || typeof signature !== "string") return false;
+  const expiresAt = Number(expires);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt < Date.now()) return false;
+  const expected = signUploadTarget(objectId, expiresAt);
+  const actualBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  return (
+    actualBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(actualBuffer, expectedBuffer)
+  );
+}
+
+/**
+ * Builds the self-authorizing upload path returned by request-url. The HMAC
+ * lets the browser PUT the file bytes without depending on cookies or an
+ * Authorization header reaching the upload endpoint (for example behind a
+ * cross-domain rewrite), while still only being minted for admins.
+ */
+export function signedUploadPath(objectId: string): string {
+  const expiresAt = Date.now() + UPLOAD_URL_TTL_MS;
+  return `/api/storage/uploads/direct/${objectId}?e=${expiresAt}&s=${signUploadTarget(objectId, expiresAt)}`;
+}
+
 export function previewSrcSet(previewPath: string | null, largePreviewPath: string | null): string {
   if (!previewPath || !largePreviewPath) return "";
   return `${storageObjectUrl(previewPath)} 480w, ${storageObjectUrl(largePreviewPath)} 1280w`;

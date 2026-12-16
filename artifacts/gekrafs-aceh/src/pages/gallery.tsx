@@ -125,9 +125,14 @@ export function AdminGalleryPage() {
     const altText = replacement?.altText || window.prompt('Tuliskan teks alternatif untuk foto ini:', '') || '';
     if (!replacement && !altText.trim()) { setError('Teks alternatif wajib diisi agar foto dapat diakses.'); return; }
     const caption = replacement ? replacement.caption : window.prompt('Keterangan foto (opsional):', '') || '';
-    const result = await uploader.uploadFile(file);
-    if (!result) { setError(uploader.error?.message || 'Unggahan gagal. Silakan coba kembali.'); return; }
-    const input = { objectPath: result.objectPath, originalName: file.name, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif', sizeBytes: file.size };
+    let result;
+    try {
+      result = await uploader.uploadFile(file);
+    } catch (uploadFailure) {
+      setError(uploadFailure instanceof Error && uploadFailure.message ? uploadFailure.message : 'Unggahan gagal. Silakan coba kembali.');
+      return;
+    }
+    const input = { objectPath: result.objectPath, originalName: result.metadata.name, contentType: result.metadata.contentType as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif', sizeBytes: result.metadata.size };
     if (replacement) {
       replaceMedia.mutate({ id: replacement.id, data: input }, { onSuccess: async () => { await invalidateLibrary(); setMessage('Berkas foto berhasil diganti.'); }, onError: (e) => setError(errorText(e, 'Berkas foto gagal diganti.')) });
     } else {

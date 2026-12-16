@@ -3,7 +3,7 @@ import {
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
-import { Router, type IRouter, type Request, type Response } from 'express';
+import { Router, type IRouter, type Request, type RequestHandler, type Response } from 'express';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import {
   contentItemsTable,
@@ -29,12 +29,39 @@ import {
   generateMediaPreviews,
   isGeneratedUploadPath,
   MAX_UPLOAD_REQUEST_BYTES,
+  signedUploadPath,
   SUPPORTED_IMAGE_TYPES,
+  verifyUploadTarget,
 } from '../lib/media';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 const ALLOWED_UPLOAD_TYPES: readonly string[] = SUPPORTED_IMAGE_TYPES;
+
+// Direct uploads usually come from a signed URL minted by request-url, which
+// may be called cross-origin through a frontend rewrite. A valid signature is
+// enough by itself; otherwise fall back to the normal Clerk admin check.
+const requireUploadAccess: RequestHandler = (req, res, next) => {
+  const id = String(req.params.id);
+  if (
+    objectStorageService.isUploadId(id) &&
+    verifyUploadTarget(id, req.query.e, req.query.s)
+  ) {
+    next();
+    return;
+  }
+  requireAdmin(req, res, (error?: unknown) => {
+    if (error) {
+      next(error);
+      return;
+    }
+    if (!canManageMedia(res.locals.adminRole)) {
+      res.status(403).json({ error: 'Peran ini tidak dapat mengunggah media.' });
+      return;
+    }
+    next();
+  });
+};
 
 async function readRequestBody(req: Request, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
@@ -118,7 +145,7 @@ router.post(
 
       const { objectId, objectPath } = objectStorageService.createUploadTarget();
       const origin = `${req.protocol}://${req.get('host')}`;
-      const uploadURL = `${origin}/api/storage/uploads/direct/${objectId}`;
+      const uploadURL = `${origin}${signedUploadPath(objectId)}`;
 
       res.json(
         RequestUploadUrlResponse.parse({
@@ -143,13 +170,8 @@ router.post(
  */
 router.put(
   '/storage/uploads/direct/:id',
-  requireAdmin,
+  requireUploadAccess,
   async (req: Request, res: Response): Promise<void> => {
-    if (!canManageMedia(res.locals.adminRole)) {
-      res.status(403).json({ error: 'Peran ini tidak dapat mengunggah media.' });
-      return;
-    }
-
     const id = String(req.params.id);
     if (!objectStorageService.isUploadId(id)) {
       res.status(400).json({ error: 'Tautan unggah tidak valid.' });
