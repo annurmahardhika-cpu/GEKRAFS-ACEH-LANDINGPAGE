@@ -6,7 +6,7 @@ import {
   ilike,
   or,
 } from "drizzle-orm";
-import { Router, type IRouter, type Request, type Response } from "express";
+import { Router, type IRouter, type Request, type RequestHandler, type Response } from "express";
 import {
   CreateAdminAlbumBody,
   CreateAdminMediaBody,
@@ -41,7 +41,7 @@ import {
   galleryAlbumsTable,
   galleryMediaTable,
 } from "@workspace/db";
-import { adminMediaFileUrl, adminMediaPreviewUrl, deleteStoredObject, generateMediaPreviews, InvalidMediaFileError, mediaPreviewObjectPaths, previewSrcSet, storageObjectUrl, validateUploadedImage } from "../lib/media";
+import { adminMediaFileUrl, adminMediaPreviewUrl, deleteStoredObject, generateMediaPreviews, InvalidMediaFileError, mediaPreviewObjectPaths, previewSrcSet, storageObjectUrl, validateUploadedImage, verifyAdminMediaAccess } from "../lib/media";
 import { canManageMedia, isPublishedAlbum } from "../lib/mediaAccess";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -55,6 +55,20 @@ const requireMediaEditor = (_req: Request, res: Response, next: () => void) => {
     return;
   }
   next();
+};
+
+// <img> tags cannot attach an Authorization header, so admin media URLs
+// carry an HMAC signature. Requests without a valid signature still go
+// through the normal Clerk admin authentication.
+const allowSignedMediaOrAdmin = (kind: "file" | "preview"): RequestHandler => {
+  return (req, res, next) => {
+    const mediaId = Number(req.params.id);
+    if (Number.isInteger(mediaId) && verifyAdminMediaAccess(kind, mediaId, req.query.s)) {
+      next();
+      return;
+    }
+    requireAdmin(req, res, next);
+  };
 };
 
 function toAdminMedia(media: typeof galleryMediaTable.$inferSelect) {
@@ -350,7 +364,7 @@ router.delete(
 
 router.get(
   "/admin/media/:id/file",
-  requireAdmin,
+  allowSignedMediaOrAdmin("file"),
   async (req, res): Promise<void> => {
     const params = GetAdminMediaFileParams.safeParse(req.params);
     if (!params.success) {
@@ -371,7 +385,7 @@ router.get(
 
 router.get(
   "/admin/media/:id/preview/:width",
-  requireAdmin,
+  allowSignedMediaOrAdmin("preview"),
   async (req, res): Promise<void> => {
     const params = GetAdminMediaFileParams.safeParse(req.params);
     const width = req.params.width;

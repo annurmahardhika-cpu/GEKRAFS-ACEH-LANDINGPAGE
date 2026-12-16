@@ -24,10 +24,31 @@ import {
   PUBLIC_MEDIA_CACHE_CONTROL,
 } from '../lib/mediaAccess';
 import { requireAdmin } from '../middlewares/requireAdmin';
-import { generateMediaPreviews, isGeneratedUploadPath } from '../lib/media';
+import {
+  detectImageType,
+  generateMediaPreviews,
+  isGeneratedUploadPath,
+  MAX_UPLOAD_REQUEST_BYTES,
+  SUPPORTED_IMAGE_TYPES,
+} from '../lib/media';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+const ALLOWED_UPLOAD_TYPES: readonly string[] = SUPPORTED_IMAGE_TYPES;
+
+async function readRequestBody(req: Request, limit: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+    total += buffer.length;
+    if (total > limit) {
+      throw new Error('BODY_TOO_LARGE');
+    }
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks, total);
+}
 
 async function isPubliclyReferenced(objectPath: string): Promise<boolean> {
   const [contentImage] = await db
@@ -95,9 +116,9 @@ router.post(
         return;
       }
 
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      const objectPath =
-        objectStorageService.normalizeObjectEntityPath(uploadURL);
+      const { objectId, objectPath } = objectStorageService.createUploadTarget();
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const uploadURL = `${origin}/api/storage/uploads/direct/${objectId}`;
 
       res.json(
         RequestUploadUrlResponse.parse({
@@ -109,6 +130,63 @@ router.post(
     } catch (error) {
       req.log.error({ err: error }, 'Error generating upload URL');
       res.status(500).json({ error: 'URL unggah belum dapat dibuat.' });
+    }
+  },
+);
+
+/**
+ * PUT /storage/uploads/direct/:id
+ *
+ * Receives the image bytes from the browser and stores them in Postgres.
+ * The file is sent directly instead of using a cloud presigned URL because
+ * the deployment on Vercel has no access to Replit's object storage sidecar.
+ */
+router.put(
+  '/storage/uploads/direct/:id',
+  requireAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    if (!canManageMedia(res.locals.adminRole)) {
+      res.status(403).json({ error: 'Peran ini tidak dapat mengunggah media.' });
+      return;
+    }
+
+    const id = String(req.params.id);
+    if (!objectStorageService.isUploadId(id)) {
+      res.status(400).json({ error: 'Tautan unggah tidak valid.' });
+      return;
+    }
+
+    const contentType = String(req.headers['content-type'] || '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    if (!ALLOWED_UPLOAD_TYPES.includes(contentType)) {
+      res.status(400).json({ error: 'Foto harus JPG, PNG, WebP, atau GIF maksimal 10 MB.' });
+      return;
+    }
+
+    try {
+      const contents = await readRequestBody(req, MAX_UPLOAD_REQUEST_BYTES);
+      if (contents.length < 1) {
+        res.status(400).json({ error: 'Berkas foto kosong.' });
+        return;
+      }
+      if (detectImageType(contents) !== contentType) {
+        res.status(400).json({ error: 'Isi berkas bukan foto dengan format yang didukung.' });
+        return;
+      }
+
+      const objectPath = await objectStorageService.saveUploadedObject(id, contents, contentType);
+      res.status(200).json({ objectPath });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'BODY_TOO_LARGE') {
+        res.status(413).json({
+          error: 'Ukuran foto terlalu besar untuk diunggah. Pilih foto lain atau perkecil ukurannya.',
+        });
+        return;
+      }
+      req.log.error({ err: error }, 'Error storing uploaded file');
+      res.status(500).json({ error: 'Foto belum berhasil diunggah.' });
     }
   },
 );

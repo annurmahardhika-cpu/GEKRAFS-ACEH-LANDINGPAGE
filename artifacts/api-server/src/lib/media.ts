@@ -1,7 +1,11 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import sharp from "sharp";
 
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+// Vercel serverless functions cap request bodies at 4.5 MB. The browser
+// compresses photos before uploading, and this limit leaves a safe margin.
+export const MAX_UPLOAD_REQUEST_BYTES = 4 * 1024 * 1024;
 export const SUPPORTED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
@@ -22,12 +26,43 @@ export function storageObjectUrl(objectPath: string): string {
   return `/api/storage${objectPath}`;
 }
 
+function mediaSigningKey(): string {
+  return (
+    process.env.MEDIA_URL_SECRET ||
+    process.env.CLERK_SECRET_KEY ||
+    process.env.DATABASE_URL ||
+    "gekrafs-aceh-media"
+  );
+}
+
+function signAdminMedia(kind: "file" | "preview", mediaId: number): string {
+  return createHmac("sha256", mediaSigningKey())
+    .update(`${kind}:${mediaId}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyAdminMediaAccess(
+  kind: "file" | "preview",
+  mediaId: number,
+  signature: unknown,
+): boolean {
+  if (typeof signature !== "string") return false;
+  const expected = signAdminMedia(kind, mediaId);
+  const actualBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  return (
+    actualBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(actualBuffer, expectedBuffer)
+  );
+}
+
 export function adminMediaFileUrl(mediaId: number): string {
-  return `/api/admin/media/${mediaId}/file`;
+  return `/api/admin/media/${mediaId}/file?s=${signAdminMedia("file", mediaId)}`;
 }
 
 export function adminMediaPreviewUrl(mediaId: number, width: 480 | 1280): string {
-  return `/api/admin/media/${mediaId}/preview/${width}`;
+  return `/api/admin/media/${mediaId}/preview/${width}?s=${signAdminMedia("preview", mediaId)}`;
 }
 
 export function previewSrcSet(previewPath: string | null, largePreviewPath: string | null): string {
@@ -101,7 +136,7 @@ export function isGeneratedUploadPath(objectPath: string): boolean {
   );
 }
 
-function detectedImageType(bytes: Buffer): string | null {
+export function detectImageType(bytes: Buffer): string | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return "image/jpeg";
   }
@@ -169,7 +204,7 @@ export async function validateUploadedImage(input: {
   }
 
   const [header] = await file.download({ start: 0, end: 15 });
-  if (detectedImageType(header) !== input.contentType) {
+  if (detectImageType(header) !== input.contentType) {
     await file.delete({ ignoreNotFound: true }).catch(() => undefined);
     throw new InvalidMediaFileError("Isi berkas bukan foto dengan format yang didukung.");
   }

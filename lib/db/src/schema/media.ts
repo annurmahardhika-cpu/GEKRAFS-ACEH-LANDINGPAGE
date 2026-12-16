@@ -1,5 +1,5 @@
 import { createInsertSchema } from "drizzle-zod";
-import { index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { customType, index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 import { contentItemsTable } from "./content";
 
@@ -65,6 +65,20 @@ export const galleryAlbumPhotosTable = pgTable(
     index("gekrafs_gallery_album_photo_media_idx").on(table.mediaId),
   ],
 );
+
+const bytea = customType<{ data: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+export const storageObjectsTable = pgTable("gekrafs_storage_objects", {
+  objectPath: text("object_path").primaryKey(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const insertGalleryMediaSchema = createInsertSchema(galleryMediaTable).omit({
   id: true,

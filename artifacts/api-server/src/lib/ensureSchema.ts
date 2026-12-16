@@ -10,6 +10,7 @@ const REQUIRED_TABLES = [
   "gekrafs_gallery_media",
   "gekrafs_gallery_album_photos",
   "gekrafs_gallery_albums",
+  "gekrafs_storage_objects",
 ];
 
 // Idempotent version of the Drizzle migration in lib/db/drizzle.
@@ -128,6 +129,14 @@ CREATE TABLE IF NOT EXISTS "gekrafs_gallery_albums" (
   "cover_media_id" integer,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "gekrafs_storage_objects" (
+  "object_path" text PRIMARY KEY NOT NULL,
+  "content_type" text NOT NULL,
+  "size_bytes" integer NOT NULL,
+  "data" bytea NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 DO $$ BEGIN

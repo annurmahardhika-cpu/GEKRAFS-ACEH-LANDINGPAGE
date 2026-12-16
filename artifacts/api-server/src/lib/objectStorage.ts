@@ -1,162 +1,147 @@
-import { randomUUID } from 'crypto';
-import { Readable } from 'stream';
-import { File, Storage } from '@google-cloud/storage';
-
-import {
-  canAccessObject,
-  getObjectAclPolicy,
-  ObjectAclPolicy,
-  ObjectPermission,
-  setObjectAclPolicy,
-} from './objectAcl';
-
-const REPLIT_SIDECAR_ENDPOINT = 'http://127.0.0.1:1106';
-
-export const objectStorageClient = new Storage({
-  credentials: {
-    audience: 'replit',
-    subject_token_type: 'access_token',
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: 'external_account',
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: {
-        type: 'json',
-        subject_token_field_name: 'access_token',
-      },
-    },
-    universe_domain: 'googleapis.com',
-  },
-  projectId: '',
-});
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
 
 export class ObjectNotFoundError extends Error {
   constructor() {
-    super('Object not found');
-    this.name = 'ObjectNotFoundError';
+    super("Object not found");
+    this.name = "ObjectNotFoundError";
     Object.setPrototypeOf(this, ObjectNotFoundError.prototype);
   }
 }
 
-export class ObjectStorageService {
-  constructor() {}
+type StoredObjectRow = {
+  object_path: string;
+  content_type: string;
+  size_bytes: number;
+  data: Buffer;
+};
 
-  getPublicObjectSearchPaths(): Array<string> {
-    const pathsStr = process.env.PUBLIC_OBJECT_SEARCH_PATHS || '';
-    const paths = Array.from(
-      new Set(
-        pathsStr
-          .split(',')
-          .map((path) => path.trim())
-          .filter((path) => path.length > 0),
-      ),
+/**
+ * Small database-backed stand-in for the cloud storage file object.
+ * The CMS runs on Vercel, where Replit's object storage sidecar is not
+ * available, so uploaded images and their previews live in Postgres (Neon).
+ */
+export class StoredObject {
+  constructor(private readonly row: StoredObjectRow) {}
+
+  get name(): string {
+    return this.row.object_path;
+  }
+
+  get contentType(): string {
+    return this.row.content_type;
+  }
+
+  get sizeBytes(): number {
+    return this.row.size_bytes;
+  }
+
+  get data(): Buffer {
+    return this.row.data;
+  }
+
+  async exists(): Promise<[boolean]> {
+    const result = await pool.query(
+      "select 1 from gekrafs_storage_objects where object_path = $1",
+      [this.row.object_path],
     );
-    if (paths.length === 0) {
-      throw new Error(
-        "PUBLIC_OBJECT_SEARCH_PATHS not set. Create a bucket in 'Object Storage' " +
-          'tool and set PUBLIC_OBJECT_SEARCH_PATHS env var (comma-separated paths).',
-      );
-    }
-    return paths;
+    return [result.rowCount === 1];
   }
 
-  getPrivateObjectDir(): string {
-    const dir = process.env.PRIVATE_OBJECT_DIR || '';
-    if (!dir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          'tool and set PRIVATE_OBJECT_DIR env var.',
-      );
-    }
-    return dir;
+  async getMetadata(): Promise<[{ size: string; contentType: string }]> {
+    return [{ size: String(this.row.size_bytes), contentType: this.row.content_type }];
   }
 
-  async searchPublicObject(filePath: string): Promise<File | null> {
-    for (const searchPath of this.getPublicObjectSearchPaths()) {
-      const fullPath = `${searchPath}/${filePath}`;
-
-      const { bucketName, objectName } = parseObjectPath(fullPath);
-      const bucket = objectStorageClient.bucket(bucketName);
-      const file = bucket.file(objectName);
-
-      const [exists] = await file.exists();
-      if (exists) {
-        return file;
-      }
+  async download(options?: { start?: number; end?: number }): Promise<[Buffer]> {
+    if (options && (options.start !== undefined || options.end !== undefined)) {
+      const start = Math.max(0, options.start ?? 0);
+      const end = Math.min(this.row.data.length - 1, options.end ?? this.row.data.length - 1);
+      return [this.row.data.subarray(start, end + 1)];
     }
-
-    return null;
+    return [this.row.data];
   }
 
-  async downloadObject(
-    file: File,
-    cacheTtlSec: number = 3600,
-  ): Promise<Response> {
-    const [metadata] = await file.getMetadata();
-    const aclPolicy = await getObjectAclPolicy(file);
-    const isPublic = aclPolicy?.visibility === 'public';
-
-    const nodeStream = file.createReadStream();
-    const webStream = Readable.toWeb(nodeStream) as ReadableStream;
-
-    const headers: Record<string, string> = {
-      'Content-Type':
-        (metadata.contentType as string) || 'application/octet-stream',
-      'Cache-Control': `${isPublic ? 'public' : 'private'}, max-age=${cacheTtlSec}`,
-    };
-    if (metadata.size) {
-      headers['Content-Length'] = String(metadata.size);
-    }
-
-    return new Response(webStream, { headers });
+  async delete(_options?: { ignoreNotFound?: boolean }): Promise<void> {
+    await pool.query("delete from gekrafs_storage_objects where object_path = $1", [
+      this.row.object_path,
+    ]);
   }
+}
 
-  async getObjectEntityUploadURL(): Promise<string> {
-    const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          'tool and set PRIVATE_OBJECT_DIR env var.',
-      );
-    }
+const UPLOAD_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PREVIEW_PATH_PATTERN =
+  /^\/objects\/uploads\/[0-9a-f-]+-preview-(480|1280)\.webp$/i;
 
+async function upsertObject(
+  objectPath: string,
+  contents: Buffer,
+  contentType: string,
+): Promise<void> {
+  await pool.query(
+    `insert into gekrafs_storage_objects (object_path, content_type, size_bytes, data)
+     values ($1, $2, $3, $4)
+     on conflict (object_path) do update
+       set content_type = excluded.content_type,
+           size_bytes = excluded.size_bytes,
+           data = excluded.data,
+           created_at = now()`,
+    [objectPath, contentType, contents.length, contents],
+  );
+}
+
+export class ObjectStorageService {
+  createUploadTarget(): { objectId: string; objectPath: string } {
     const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    return { objectId, objectPath: `/objects/uploads/${objectId}` };
+  }
 
-    const { bucketName, objectName } = parseObjectPath(fullPath);
+  isUploadId(value: string): boolean {
+    return UPLOAD_ID_PATTERN.test(value);
+  }
 
-    return signObjectURL({
-      bucketName,
-      objectName,
-      method: 'PUT',
-      ttlSec: 900,
+  async saveUploadedObject(objectId: string, contents: Buffer, contentType: string): Promise<string> {
+    if (!this.isUploadId(objectId)) {
+      throw new Error("Invalid upload id");
+    }
+    const objectPath = `/objects/uploads/${objectId}`;
+    await upsertObject(objectPath, contents, contentType);
+    return objectPath;
+  }
+
+  async getObjectEntityFile(objectPath: string): Promise<StoredObject> {
+    if (!objectPath.startsWith("/objects/")) {
+      throw new ObjectNotFoundError();
+    }
+    const result = await pool.query<StoredObjectRow>(
+      `select object_path, content_type, size_bytes, data
+       from gekrafs_storage_objects
+       where object_path = $1`,
+      [objectPath],
+    );
+    const row = result.rows[0];
+    if (!row) {
+      throw new ObjectNotFoundError();
+    }
+    return new StoredObject({
+      ...row,
+      data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data),
     });
   }
 
-  async getObjectEntityFile(objectPath: string): Promise<File> {
-    if (!objectPath.startsWith('/objects/')) {
-      throw new ObjectNotFoundError();
-    }
+  async downloadObject(file: StoredObject, cacheTtlSec = 3600): Promise<Response> {
+    const bytes = new Uint8Array(file.data);
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": file.contentType || "application/octet-stream",
+        "Cache-Control": `private, max-age=${cacheTtlSec}`,
+        "Content-Length": String(bytes.byteLength),
+      },
+    });
+  }
 
-    const parts = objectPath.slice(1).split('/');
-    if (parts.length < 2) {
-      throw new ObjectNotFoundError();
-    }
-
-    const entityId = parts.slice(1).join('/');
-    let entityDir = this.getPrivateObjectDir();
-    if (!entityDir.endsWith('/')) {
-      entityDir = `${entityDir}/`;
-    }
-    const objectEntityPath = `${entityDir}${entityId}`;
-    const { bucketName, objectName } = parseObjectPath(objectEntityPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const objectFile = bucket.file(objectName);
-    const [exists] = await objectFile.exists();
-    if (!exists) {
-      throw new ObjectNotFoundError();
-    }
-    return objectFile;
+  async searchPublicObject(_filePath: string): Promise<StoredObject | null> {
+    return null;
   }
 
   async saveObjectEntityFile(
@@ -164,136 +149,16 @@ export class ObjectStorageService {
     contents: Buffer,
     contentType: string,
   ): Promise<void> {
-    if (!/^\/objects\/uploads\/[0-9a-f-]+-preview-(480|1280)\.webp$/i.test(objectPath)) {
-      throw new Error('Invalid gallery preview path');
+    if (!PREVIEW_PATH_PATTERN.test(objectPath)) {
+      throw new Error("Invalid gallery preview path");
     }
-    const privateObjectDir = this.getPrivateObjectDir().replace(/\/$/, '');
-    const objectName = `${privateObjectDir.slice(1)}/${objectPath.slice('/objects/'.length)}`;
-    const [bucketName, ...fileParts] = objectName.split('/');
-    await objectStorageClient.bucket(bucketName).file(fileParts.join('/')).save(contents, {
-      resumable: false,
-      metadata: { contentType, cacheControl: 'public, max-age=31536000, immutable' },
-    });
+    await upsertObject(objectPath, contents, contentType);
   }
 
   async deleteObjectEntityFile(objectPath: string): Promise<void> {
-    if (!/^\/objects\/uploads\/[0-9a-f-]+-preview-(480|1280)\.webp$/i.test(objectPath)) {
+    if (!PREVIEW_PATH_PATTERN.test(objectPath)) {
       return;
     }
-    const file = await this.getObjectEntityFile(objectPath);
-    await file.delete({ ignoreNotFound: true });
+    await pool.query("delete from gekrafs_storage_objects where object_path = $1", [objectPath]);
   }
-
-  normalizeObjectEntityPath(rawPath: string): string {
-    if (!rawPath.startsWith('https://storage.googleapis.com/')) {
-      return rawPath;
-    }
-
-    const url = new URL(rawPath);
-    const rawObjectPath = url.pathname;
-
-    let objectEntityDir = this.getPrivateObjectDir();
-    if (!objectEntityDir.endsWith('/')) {
-      objectEntityDir = `${objectEntityDir}/`;
-    }
-
-    if (!rawObjectPath.startsWith(objectEntityDir)) {
-      return rawObjectPath;
-    }
-
-    const entityId = rawObjectPath.slice(objectEntityDir.length);
-    return `/objects/${entityId}`;
-  }
-
-  async trySetObjectEntityAclPolicy(
-    rawPath: string,
-    aclPolicy: ObjectAclPolicy,
-  ): Promise<string> {
-    const normalizedPath = this.normalizeObjectEntityPath(rawPath);
-    if (!normalizedPath.startsWith('/')) {
-      return normalizedPath;
-    }
-
-    const objectFile = await this.getObjectEntityFile(normalizedPath);
-    await setObjectAclPolicy(objectFile, aclPolicy);
-    return normalizedPath;
-  }
-
-  async canAccessObjectEntity({
-    userId,
-    objectFile,
-    requestedPermission,
-  }: {
-    userId?: string;
-    objectFile: File;
-    requestedPermission?: ObjectPermission;
-  }): Promise<boolean> {
-    return canAccessObject({
-      userId,
-      objectFile,
-      requestedPermission: requestedPermission ?? ObjectPermission.READ,
-    });
-  }
-}
-
-function parseObjectPath(path: string): {
-  bucketName: string;
-  objectName: string;
-} {
-  if (!path.startsWith('/')) {
-    path = `/${path}`;
-  }
-  const pathParts = path.split('/');
-  if (pathParts.length < 3) {
-    throw new Error('Invalid path: must contain at least a bucket name');
-  }
-
-  const bucketName = pathParts[1];
-  const objectName = pathParts.slice(2).join('/');
-
-  return {
-    bucketName,
-    objectName,
-  };
-}
-
-async function signObjectURL({
-  bucketName,
-  objectName,
-  method,
-  ttlSec,
-}: {
-  bucketName: string;
-  objectName: string;
-  method: 'GET' | 'PUT' | 'DELETE' | 'HEAD';
-  ttlSec: number;
-}): Promise<string> {
-  const request = {
-    bucket_name: bucketName,
-    object_name: objectName,
-    method,
-    expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
-  };
-  const response = await fetch(
-    `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(request),
-      signal: AbortSignal.timeout(30_000),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(
-      `Failed to sign object URL, errorcode: ${response.status}, ` +
-        `make sure you're running on Replit`,
-    );
-  }
-
-  const { signed_url: signedURL } = (await response.json()) as {
-    signed_url: string;
-  };
-  return signedURL;
 }

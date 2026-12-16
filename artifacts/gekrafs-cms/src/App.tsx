@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
-import { useUpload } from '@workspace/object-storage-web';
+import { setUploadAuthTokenGetter, useUpload } from '@workspace/object-storage-web';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { idID } from '@clerk/localizations';
@@ -191,14 +191,19 @@ function ImageUploadField({
     setPreviewFailed(false);
     setLocalPreview(URL.createObjectURL(file));
     onUploadingChange(true);
-    const result = await uploader.uploadFile(file);
-    onUploadingChange(false);
-    if (!result) {
+    try {
+      const result = await uploader.uploadFile(file);
+      setImagePath(result.objectPath);
+    } catch (uploadFailure) {
       setLocalPreview(null);
-      setUploadError(uploader.error?.message || 'Unggahan gagal. Silakan coba kembali.');
-      return;
+      setUploadError(
+        uploadFailure instanceof Error && uploadFailure.message
+          ? uploadFailure.message
+          : 'Unggahan gagal. Silakan coba kembali.',
+      );
+    } finally {
+      onUploadingChange(false);
     }
-    setImagePath(result.objectPath);
   };
 
   const clearImage = () => {
@@ -877,8 +882,13 @@ function AuthTokenBridge() {
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
   useEffect(() => {
-    setAuthTokenGetter(() => getTokenRef.current());
-    return () => setAuthTokenGetter(null);
+    const getter = () => getTokenRef.current();
+    setAuthTokenGetter(getter);
+    setUploadAuthTokenGetter(getter);
+    return () => {
+      setAuthTokenGetter(null);
+      setUploadAuthTokenGetter(null);
+    };
   }, []);
   return null;
 }
