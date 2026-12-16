@@ -27,9 +27,22 @@ try {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   $bytes = [Text.Encoding]::UTF8.GetBytes($hostName)
   $hash = -join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString("x2") })
-  Write-Host "Host hash: $($hash.Substring(0, 12))" -ForegroundColor Yellow
+  $shortHash = $hash.Substring(0, 12)
+  $expectedHash = "346d393532c5"
+  Write-Host "Host hash: $shortHash" -ForegroundColor Yellow
   if ($url -notmatch "-pooler") {
     Write-Host "Peringatan: string ini bukan pooled connection. Sebaiknya pakai yang '-pooler'." -ForegroundColor Yellow
+  }
+  if ($shortHash -ne $expectedHash) {
+    Write-Host "Hash ini TIDAK cocok dengan database yang dipakai Vercel ($expectedHash)." -ForegroundColor Red
+    Write-Host "Kemungkinan kamu memilih project/branch yang salah." -ForegroundColor Red
+    $lanjut = Read-Host "Tetap buat tabel di database ini? (y/n)"
+    if ($lanjut -ne "y") {
+      Write-Host "Dibatalkan. Coba project/branch lain." -ForegroundColor Yellow
+      exit 0
+    }
+  } else {
+    Write-Host "Hash COCOK dengan database yang dipakai Vercel." -ForegroundColor Green
   }
 } catch {
   Write-Host "Format connection string tidak valid." -ForegroundColor Red
