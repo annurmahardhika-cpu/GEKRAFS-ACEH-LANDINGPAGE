@@ -130,8 +130,14 @@ async function optimizeImage(file: File): Promise<File> {
       if (best.size >= file.size && file.size <= MAX_DIRECT_UPLOAD_BYTES) return file;
 
       const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
-      return new File([best], `${baseName}.webp`, {
-        type: 'image/webp',
+      // Some browsers silently fall back to PNG when WebP encoding is not
+      // supported. Keep the real MIME type so the server's byte check matches.
+      const outputType = ['image/webp', 'image/jpeg', 'image/png'].includes(best.type)
+        ? best.type
+        : 'image/png';
+      const extension = outputType === 'image/webp' ? 'webp' : outputType === 'image/jpeg' ? 'jpg' : 'png';
+      return new File([best], `${baseName}.${extension}`, {
+        type: outputType,
         lastModified: file.lastModified,
       });
     } finally {
