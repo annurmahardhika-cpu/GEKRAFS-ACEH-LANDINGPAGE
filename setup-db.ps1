@@ -35,15 +35,11 @@ try {
   }
   if ($shortHash -ne $expectedHash) {
     Write-Host "Hash ini TIDAK cocok dengan database yang dipakai Vercel ($expectedHash)." -ForegroundColor Red
-    Write-Host "Kemungkinan kamu memilih project/branch yang salah." -ForegroundColor Red
-    $lanjut = Read-Host "Tetap buat tabel di database ini? (y/n)"
-    if ($lanjut -ne "y") {
-      Write-Host "Dibatalkan. Coba project/branch lain." -ForegroundColor Yellow
-      exit 0
-    }
-  } else {
-    Write-Host "Hash COCOK dengan database yang dipakai Vercel." -ForegroundColor Green
+    Write-Host "Project/branch ini bukan yang dipakai Vercel. Coba project lain." -ForegroundColor Yellow
+    Write-Host "Tidak ada perubahan yang dilakukan." -ForegroundColor Yellow
+    exit 0
   }
+  Write-Host "Hash COCOK dengan database yang dipakai Vercel." -ForegroundColor Green
 } catch {
   Write-Host "Format connection string tidak valid." -ForegroundColor Red
   exit 1
