@@ -11,6 +11,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { ensureSchemaOnce } from "./lib/ensureSchema";
 
 const app: Express = express();
 app.set("trust proxy", 1);
@@ -46,6 +47,26 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Make sure the database has its tables before handling application routes.
+// This keeps deployments working even when the database was created fresh.
+app.use("/api", async (req, _res, next) => {
+  const path = req.path;
+  if (
+    path === "/healthz" ||
+    path === "/healthz/db" ||
+    path.startsWith("/__clerk")
+  ) {
+    next();
+    return;
+  }
+  try {
+    await ensureSchemaOnce();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use("/api", router);
 app.use(
