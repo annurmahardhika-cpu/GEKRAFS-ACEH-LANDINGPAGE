@@ -29,9 +29,18 @@ try {
   $hash = -join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString("x2") })
   $shortHash = $hash.Substring(0, 12)
   $expectedHash = "346d393532c5"
+  $expectedDatabase = "neondb"
   $databaseName = ([Uri]$url).AbsolutePath.TrimStart("/")
+  $roleName = ([Uri]$url).UserInfo.Split(":")[0]
   Write-Host "Host hash: $shortHash" -ForegroundColor Yellow
   Write-Host "Database: $databaseName" -ForegroundColor Yellow
+  Write-Host "Role: $roleName" -ForegroundColor Yellow
+  if ($databaseName -ne $expectedDatabase) {
+    Write-Host "Database TIDAK cocok. Vercel memakai database '$expectedDatabase', tapi string ini memakai '$databaseName'." -ForegroundColor Red
+    Write-Host "Di jendela Connect Neon, ubah dropdown Database menjadi '$expectedDatabase', lalu copy ulang." -ForegroundColor Yellow
+    Write-Host "Tidak ada perubahan yang dilakukan." -ForegroundColor Yellow
+    exit 0
+  }
   if ($url -notmatch "-pooler") {
     Write-Host "Peringatan: string ini bukan pooled connection. Sebaiknya pakai yang '-pooler'." -ForegroundColor Yellow
   }
