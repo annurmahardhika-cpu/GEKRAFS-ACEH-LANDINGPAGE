@@ -15,6 +15,7 @@ import {
   useCreateAdminContent, useCreateAdminInvitation, useDeleteAdminContent, useGetAdminAuditEvents, useGetAdminContent, useGetAdminDashboard,
   useGetAdminUsers, useGetAdminContactSubmissions, useGetPublicContent, useHealthCheck, useRevokeAdminInvitation, useSubmitContact, useUpdateAdminContent, useUpdateAdminUser,
   useCreateLeadershipTerm, useUpdateLeadershipTerm, useCreateLeadershipMember, useUpdateLeadershipMember, useGetAdminLeadership, useGetPublicLeadership,
+  setAuthTokenGetter,
 } from '@workspace/api-client-react';
 import type { AdminRole, AdminUser, ContentInput, ContentItem, ContentStatus, ContentType, LeadershipTerm, LeadershipMember, LeadershipStatus, LeadershipTermInput, LeadershipMemberInput } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
@@ -871,9 +872,19 @@ function RouteTree() {
   </Switch></ErrorBoundary>;
 }
 
+function AuthTokenBridge() {
+  const { getToken } = useAuth();
+  useEffect(() => {
+    setAuthTokenGetter(() => getToken());
+    return () => setAuthTokenGetter(null);
+  }, [getToken]);
+  return null;
+}
+
 function ClerkRouter() {
   const [, setLocation] = useLocation();
   return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} localization={cmsLocalization} routerPush={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to)} routerReplace={(to) => setLocation(to.startsWith(basePath) ? to.slice(basePath.length) || '/' : to, { replace: true })}>
+    <AuthTokenBridge/>
     <QueryClientProvider client={queryClient}><TooltipProvider><RouteTree/><Toaster/></TooltipProvider></QueryClientProvider>
   </ClerkProvider>;
 }
